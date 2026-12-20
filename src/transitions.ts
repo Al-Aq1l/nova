@@ -1,0 +1,79 @@
+/**
+ * Transisi antarhalaman dengan View Transitions API. React Router yang memulainya;
+ * file ini menentukan bentuknya sebelum halaman berganti:
+ * - iris  : halaman baru terbuka sebagai lingkaran dari titik klik, seperti huruf O di logo.
+ * - morph : foto produk yang diklik membesar menjadi foto utama di halaman produk, dan sebaliknya.
+ * Browser tanpa dukungan langsung berpindah halaman tanpa animasi.
+ */
+import { products } from './products'
+
+const root = document.documentElement
+const morphRule = document.head.appendChild(document.createElement('style'))
+let lastPath = location.pathname
+let run = 0
+/** Bentuk transisi berikutnya. Baru dipasang saat transisinya dimulai, jadi tidak tertinggal bila navigasinya batal. */
+let pending: (() => void) | null = null
+
+export const rememberPath = (path: string) => {
+  lastPath = path
+}
+
+const productSlug = (path: string) => products.find((p) => path === `/katalog/${p.slug}`)?.slug
+
+const isVisible = (el: Element | null) => {
+  if (!el) return false
+  const r = el.getBoundingClientRect()
+  return r.bottom > 0 && r.top < innerHeight
+}
+
+function prepare(x: number, y: number, slug?: string) {
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  pending = () => {
+    root.dataset.vt = slug ? 'morph' : 'iris'
+    root.style.setProperty('--x', `${x}px`)
+    root.style.setProperty('--y', `${y}px`)
+    root.style.setProperty('--r', `${radius}px`)
+    morphRule.textContent = slug ? `[data-pid="${slug}"]{view-transition-name:product}` : ''
+  }
+}
+
+export function setupTransitions() {
+  if (!('startViewTransition' in document)) return
+
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest?.('a')
+    if (!link || link.target || link.origin !== location.origin || link.pathname === location.pathname) return
+    const slug = productSlug(link.pathname)
+    const source = slug ? document.querySelector(`[data-pid="${slug}"]`) : null
+    const box = link.getBoundingClientRect()
+    const fromKeyboard = e.detail === 0
+    prepare(
+      fromKeyboard ? box.x + box.width / 2 : e.clientX,
+      fromKeyboard ? box.y + box.height / 2 : e.clientY,
+      isVisible(source) ? slug : undefined,
+    )
+  }, true)
+
+  addEventListener('popstate', () => {
+    if (location.pathname === lastPath) return
+    const slug = productSlug(lastPath) ?? productSlug(location.pathname)
+    prepare(innerWidth / 2, innerHeight / 2, isVisible(document.querySelector(`[data-pid="${slug}"]`)) ? slug : undefined)
+  }, true)
+
+  // React Router tidak memberi tahu kapan transisinya selesai, jadi penandanya dibersihkan dari sini.
+  const start = document.startViewTransition.bind(document)
+  document.startViewTransition = (update) => {
+    const id = ++run
+    pending?.()
+    pending = null
+    const transition = start(update)
+    // Klik beruntun membatalkan transisi sebelumnya; itu wajar, bukan kesalahan.
+    transition.ready.catch(() => {})
+    transition.finished.finally(() => {
+      if (id !== run) return
+      delete root.dataset.vt
+      morphRule.textContent = ''
+    })
+    return transition
+  }
+}

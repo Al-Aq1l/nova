@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useLang, type Lang } from '../lang'
-import { useScrollProgress } from '../motion'
 import { AppLink } from './AppLink'
 import { Logo, LOGO, Star } from './Logo'
 import { WaButton } from './ui'
@@ -27,32 +26,53 @@ export function Header() {
   const { t, lang } = useLang()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [dark, setDark] = useState(pathname === '/')
+  const [dark, setDark] = useState(pathname === '/' || pathname === '/katalog')
   const [solid, setSolid] = useState(false)
   const [active, setActive] = useState('')
   const navRef = useRef<HTMLElement>(null)
   const starRef = useRef<HTMLSpanElement>(null)
+  /** Setelah tautan diklik, bintang tetap di tautan itu selama halaman meluncur ke bagiannya. */
+  const pickedUntil = useRef(0)
 
   useLayoutEffect(() => {
     setOpen(false)
     const read = () => {
-      const zones = [...document.querySelectorAll('[data-dark]')].map((el) => el.getBoundingClientRect())
-      setDark(zones.some((z) => z.top <= HEADER_HEIGHT && z.bottom > HEADER_HEIGHT))
+      // Bagian yang saling menumpuk: yang terakhir melewati menu adalah yang terlihat di belakangnya.
+      const behind = [...document.querySelectorAll('main > *, .footer')].filter((el) => el.getBoundingClientRect().top <= HEADER_HEIGHT + 2)
+      setDark(!!behind.at(-1)?.hasAttribute('data-dark'))
       // Begitu bagian berikutnya sampai di bawah menu, menu butuh latar supaya isinya tidak bertabrakan.
       const stage = document.querySelector('.stage')
-      setSolid(!stage || stage.nextElementSibling!.getBoundingClientRect().top <= HEADER_HEIGHT)
+      if (document.querySelector('.index')) setSolid(scrollY > 24)
+      else setSolid(!stage || stage.nextElementSibling!.getBoundingClientRect().top <= HEADER_HEIGHT + 2)
       const passed = SECTIONS.filter((id) => {
         const el = document.getElementById(id)
         return el && el.getBoundingClientRect().top < innerHeight * 0.4
       })
+      if (performance.now() < pickedUntil.current) return
       setActive(pathname.startsWith('/katalog') ? 'katalog' : (passed.at(-1) ?? ''))
     }
+    // Paling banyak sekali per frame, bukan di setiap kejadian gulir.
+    let frame = 0
+    const queue = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        read()
+      })
+    }
+    // Luncuran selesai: bintang kembali mengikuti gulir.
+    const landed = () => {
+      pickedUntil.current = 0
+      queue()
+    }
     read()
-    addEventListener('scroll', read, { passive: true })
-    addEventListener('resize', read)
+    addEventListener('scroll', queue, { passive: true })
+    addEventListener('scrollend', landed)
+    addEventListener('resize', queue)
     return () => {
-      removeEventListener('scroll', read)
-      removeEventListener('resize', read)
+      cancelAnimationFrame(frame)
+      removeEventListener('scroll', queue)
+      removeEventListener('scrollend', landed)
+      removeEventListener('resize', queue)
     }
   }, [pathname])
 
@@ -84,6 +104,22 @@ export function Header() {
   }, [open])
 
   const close = () => setOpen(false)
+  const pick = (id: string) => () => {
+    close()
+    pickedUntil.current = performance.now() + 1800
+    setActive(id)
+    // Putaran kecil setiap kali diklik, juga bila tautannya sudah aktif.
+    const star = starRef.current!
+    star.dataset.pop = ''
+    void star.offsetWidth
+    star.dataset.pop = 'true'
+  }
+  const item = (id: string, to: string, label: string, end = true) => (
+    <AppLink data-nav={id} data-on={active === id || undefined} to={to} end={end} onClick={pick(id)}>
+      <Star className="nav-mark" />
+      {label}
+    </AppLink>
+  )
 
   return (
     <header className="header" data-tone={dark || open ? 'dark' : 'light'} data-solid={solid}>
@@ -92,11 +128,11 @@ export function Header() {
         <AppLink to="/" className="logo" aria-label={t('NOVA, ke beranda', 'NOVA, home')} onClick={close}><Logo /></AppLink>
         <nav id="menu" ref={navRef} className={open ? 'nav open' : 'nav'} aria-label={t('Menu utama', 'Main menu')}>
           <span ref={starRef} className="nav-star"><Star /></span>
-          <AppLink data-nav="katalog" to="/katalog" end={false} onClick={close}>{t('Katalog', 'Catalogue')}</AppLink>
-          <AppLink data-nav="ukuran" to="/#ukuran" onClick={close}>{t('Ukuran', 'Sizes')}</AppLink>
-          <AppLink data-nav="cara-pesan" to="/#cara-pesan" onClick={close}>{t('Cara pesan', 'How to order')}</AppLink>
-          <AppLink data-nav="keamanan" to="/#keamanan" onClick={close}>{t('Penggunaan aman', 'Safe use')}</AppLink>
-          <AppLink data-nav="faq" to="/#faq" onClick={close}>FAQ</AppLink>
+          {item('katalog', '/katalog', t('Katalog', 'Catalogue'), false)}
+          {item('ukuran', '/#ukuran', t('Ukuran', 'Sizes'))}
+          {item('cara-pesan', '/#cara-pesan', t('Cara pesan', 'How to order'))}
+          {item('keamanan', '/#keamanan', t('Penggunaan aman', 'Safe use'))}
+          {item('faq', '/#faq', 'FAQ')}
         </nav>
         <div className="header-actions">
           <LangToggle />
@@ -117,13 +153,9 @@ export function Header() {
 
 export function Footer() {
   const { t } = useLang()
-  const footer = useRef<HTMLElement>(null)
-  const mark = useRef<HTMLDivElement>(null)
-  useScrollProgress(footer, (box, vh) => (vh - box.top) / Math.min(box.height, vh))
-  useScrollProgress(mark, (box, vh) => (vh - box.top) / box.height)
 
   return (
-    <footer ref={footer} className="footer" data-dark>
+    <footer className="footer" data-dark>
       <div className="footer-inner">
       <div className="wrap footer-top">
         <h2>{t('Ceritakan ruang Anda', 'Tell us about your space')}</h2>
@@ -139,7 +171,7 @@ export function Footer() {
       </div>
 
       {/* Membalas intro: huruf N, V, dan A keluar dari balik O saat halaman sampai di ujung. */}
-      <div ref={mark} className="wrap footer-mark">
+      <div className="wrap footer-mark">
         <svg viewBox="0 0 526 137" aria-hidden="true">
           <path className="mark-n" d={LOGO.n} />
           <path className="mark-v" d={LOGO.v} />

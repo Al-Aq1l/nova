@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { tx, useLang } from '../lang'
 import { LOGO } from './Logo'
-import { Pic } from './ui'
+import { depth, Pic } from './ui'
 
 const places = [
   { title: tx('Rumah dan villa', 'Homes and villas'), body: tx('Kabin privat dan ice bath ringkas untuk ruang personal.', 'A private cabin and a compact ice bath for personal use.'), image: 'sauna-custom' },
@@ -24,13 +24,13 @@ export function Places() {
 
   return (
     <div className="wrap places">
-      <div className="places-photo" data-parallax="-0.14">
+      <div className="places-photo" {...depth(-0.3, 'wide')}>
         {places.map((p, i) => (
           <Pic key={p.image} className={i === active ? 'on' : undefined} style={{ zIndex: order.current[i] }} name={p.image} alt="" sizes="(max-width: 760px) 80vw, 420px" />
         ))}
         <svg viewBox="132 1 140 135" aria-hidden="true"><path d={LOGO.ring} /></svg>
       </div>
-      <div>
+      <div {...depth(0.14, 'wide')}>
         <h2>{t('Sauna dan ice bath dalam satu area', 'Sauna and ice bath in one area')}</h2>
         <ul>
           {places.map((p, i) => (

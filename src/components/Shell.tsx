@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { Footer, Header } from './Layout'
 import { Star } from './Logo'
-import { startParallax } from '../parallax'
+import { startScroll } from '../scroll'
 
 export function Shell() {
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   const shown = useRef(pathname)
 
-  useEffect(startParallax, [pathname])
+  useEffect(startScroll, [])
 
   // Pindahkan fokus ke isi halaman baru, supaya pembaca layar dan tombol Tab mulai dari sana.
   useEffect(() => {

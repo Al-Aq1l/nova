@@ -2,7 +2,51 @@
 .title { font-size: clamp(2.125rem, 4.2vw, 3.375rem); line-height: 1.06; letter-spacing: -0.022em; }
 
 /* Elemen yang bergerak karena parallax tidak boleh dipakai browser sebagai patokan posisi gulir. */
-[data-parallax], .stage, .steps, .footer-inner { overflow-anchor: none; }
+[data-parallax], main > section, .stage, .steps, .footer-inner { overflow-anchor: none; }
+
+/*
+ * Parallax dan gerak yang mengikuti gulir dihitung browser bersamaan dengan gulirnya, jadi tidak pernah tertinggal.
+ * Wadahnya memakai overflow: clip (bukan hidden), karena hidden membuat browser menganggapnya wadah gulir sendiri.
+ * Browser tanpa dukungan, dan pengunjung yang mematikan animasi, melihat posisi akhirnya saja.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-parallax] { animation: parallax linear both; animation-timeline: view(); animation-range: cover; }
+    [data-parallax='enter'] { animation-name: parallax-enter; animation-range: cover 0% cover 50%; }
+    @keyframes parallax { from { translate: 0 calc(var(--depth) * var(--strength, 1) * (50svh + 50%)); } to { translate: 0 calc(var(--depth) * var(--strength, 1) * (-50svh - 50%)); } }
+    @keyframes parallax-enter { from { translate: 0 calc(var(--depth) * var(--strength, 1) * (50svh + 50%)); } }
+
+    /* Lingkaran penggunaan aman: yang luar bergeser masuk menumpuk ke tengah. */
+    .discs { view-timeline: --rondo block; }
+    .disc-hot, .disc-cold { animation: parallax-enter linear both, rondo-kiri linear both; animation-timeline: view(), --rondo; animation-range: cover 0% cover 50%, entry 0% entry 100%; }
+    .disc-cold { animation-name: parallax-enter, rondo-kanan; }
+    @keyframes rondo-kiri { from { transform: translateX(60%); } }
+    @keyframes rondo-kanan { from { transform: translateX(-60%); } }
+
+    /* Footer: isinya bergerak lebih pelan dari tepinya, lalu huruf N, V, A keluar dari balik O. */
+    .footer { view-timeline: --kaki block; }
+    .footer-inner { animation: kaki linear both; animation-timeline: --kaki; animation-range: entry 0% entry 100%; }
+    @keyframes kaki { from { translate: 0 -60%; } }
+    .footer-mark { view-timeline: --tanda block; }
+    .mark-n, .mark-v, .mark-a, .mark-s { animation: tanda-n linear both; animation-timeline: --tanda; animation-range: entry 0% entry 100%; }
+    .mark-v { animation-name: tanda-v; }
+    .mark-a { animation-name: tanda-a; }
+    .mark-s { animation-name: tanda-s; }
+    @keyframes tanda-n { from { transform: translateX(138px); opacity: 0; } 28% { opacity: 0; } 83% { opacity: 1; } }
+    @keyframes tanda-v { from { transform: translateX(-138px); opacity: 0; } 28% { opacity: 0; } 83% { opacity: 1; } }
+    @keyframes tanda-a { from { transform: translateX(-254px); opacity: 0; } 28% { opacity: 0; } 83% { opacity: 1; } }
+    @keyframes tanda-s { from { transform: rotate(-180deg); } }
+
+    @media (max-width: 760px) {
+      :root { --strength: 0.45; }
+      [data-parallax='wide'] { animation: none; }
+      .disc-hot, .disc-cold { animation-name: parallax-enter, rondo-atas; animation-range: cover 0% cover 50%, cover 0% cover 35%; }
+      .disc-cold { animation-name: parallax-enter, rondo-bawah; }
+      @keyframes rondo-atas { from { transform: translateY(30%); } }
+      @keyframes rondo-bawah { from { transform: translateY(-30%); } }
+    }
+  }
+}
 
 /* ---------- Denah ruang ---------- */
 #ukuran { background: var(--sand); padding-block: clamp(3.5rem, 8vw, 7rem); }
@@ -92,13 +136,13 @@
 .disc:not(:first-child) { margin-left: -2.2%; }
 .disc h3 { font-size: clamp(1.375rem, 2.3vw, 1.875rem); }
 .disc p { max-width: 18.5em; font-size: 0.9688rem; line-height: 1.5; }
-.disc-hot { background: var(--ember); color: #fff6ea; transform: translateX(calc((1 - var(--p, 1)) * 60%)); }
+.disc-hot { background: var(--ember); color: #fff6ea; }
 .disc-rest { position: relative; z-index: 1; background: var(--paper); color: var(--ink); }
 .band-night .disc-rest { background: var(--sand-deep); }
-.disc-cold { background: #24627a; color: #f2f9fb; transform: translateX(calc((1 - var(--p, 1)) * -60%)); }
+.disc-cold { background: #24627a; color: #f2f9fb; }
 
 /* ---------- FAQ ---------- */
-#faq { overflow: clip visible; padding-block: clamp(3.5rem, 8vw, 7rem); }
+#faq { background: var(--sand); overflow: clip; padding-block: clamp(3.5rem, 8vw, 7rem); }
 .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 2.5rem clamp(2rem, 7vw, 7rem); }
 .faq-side { position: sticky; top: calc(var(--header) + 3rem); align-self: start; display: grid; gap: 1rem; justify-items: start; }
 .faq-side p { color: var(--muted); }
@@ -114,20 +158,14 @@ details::details-content { height: 0; overflow: clip; transition: height 360ms v
 details[open]::details-content { height: auto; }
 
 /* ---------- Footer ---------- */
-/* Halaman terasa terangkat dan menyingkap footer: isinya bergerak lebih pelan dari tepinya. */
-.footer-inner { translate: 0 calc((1 - var(--p, 1)) * -20svh); }
-.footer { --night: #15110d; position: relative; overflow: hidden; background: var(--night); color: var(--cream); padding-top: clamp(3rem, 6vw, 5rem); }
+.footer { --night: #15110d; position: relative; overflow: clip; background: var(--night); color: var(--cream); padding-top: clamp(3rem, 6vw, 5rem); }
 .footer :focus-visible { outline-color: var(--cream); }
 .footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; }
 .footer-top h2 { font-size: clamp(2.125rem, 4.2vw, 3.375rem); line-height: 1.06; letter-spacing: -0.022em; }
 .footer-mark { margin-top: clamp(2.5rem, 6vw, 5rem); }
 .footer-mark svg { display: block; width: 100%; fill: var(--cream); overflow: visible; }
 .footer-mark .mark-back { fill: var(--night); }
-.mark-n, .mark-v, .mark-a { opacity: calc(var(--p, 1) * 1.8 - 0.5); }
-.mark-n { transform: translateX(calc((1 - var(--p, 1)) * 138px)); }
-.mark-v { transform: translateX(calc((1 - var(--p, 1)) * -138px)); }
-.mark-a { transform: translateX(calc((1 - var(--p, 1)) * -254px)); }
-.mark-s { transform-origin: 201.9px 65.8px; transform: rotate(calc((1 - var(--p, 1)) * -180deg)); }
+.mark-s { transform-origin: 201.9px 65.8px; }
 .footer-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; margin-top: clamp(1.5rem, 3vw, 2.5rem); padding-bottom: 1.25rem; color: #d3c8b8; font-size: 0.9375rem; }
 .footer-end nav { display: flex; flex-wrap: wrap; gap: 0 clamp(1.25rem, 2.6vw, 2.25rem); }
 .footer-end a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
@@ -161,8 +199,6 @@ details[open]::details-content { height: auto; }
   .disc { flex: none; width: min(80vw, 21rem); padding-inline: 2.25rem; }
   .disc:not(:first-child) { margin: -1.5rem 0 0; }
   .disc-rest { align-self: flex-end; width: min(58vw, 15rem); }
-  .disc-hot { transform: translateY(calc((1 - var(--p, 1)) * 30%)); }
-  .disc-cold { transform: translateY(calc((1 - var(--p, 1)) * -30%)); }
   details p { padding-right: 1rem; }
 }
 

@@ -1,21 +1,11 @@
-import type { CSSProperties } from 'react'
-import { AppLink } from '../components/AppLink'
 import { Star } from '../components/Logo'
 import { Places } from '../components/Places'
 import { RoomPlanner } from '../components/RoomPlanner'
 import { SafeUse } from '../components/SafeUse'
 import { Stage } from '../components/Stage'
 import { Steps } from '../components/Steps'
-import { Pic, picRatio, Rings, WaButton } from '../components/ui'
+import { depth, Rings, WaButton } from '../components/ui'
 import { tx, useLang } from '../lang'
-import { findProduct } from '../products'
-
-const range = [
-  { slug: 'sauna-sungkai', image: 'sauna-tinggi' },
-  { slug: 'sauna-custom', image: 'sauna-custom' },
-  { slug: 'ice-bath-sungkai', image: 'ice-sungkai' },
-  { slug: 'ice-bath-jati', image: 'ice-jati' },
-]
 
 const faqs = [
   [tx('Berapa harganya?', 'How much does it cost?'), tx('Harga mengikuti ukuran, jenis kayu, mesin, dan fitur yang dipilih. Susun pilihan Anda di halaman produk, kirim lewat WhatsApp, dan kami balas dengan penawaran.', 'Price depends on size, timber, machinery and features. Put your selection together on a product page, send it on WhatsApp, and we will reply with a quote.')],
@@ -35,24 +25,7 @@ export default function Home() {
 
       <Stage />
 
-      <section className="range" data-dark>
-        <div className="wrap"><h2>{t('Empat produk, satu ruang', 'Four products, one room')}</h2></div>
-        <div className="wrap range-wrap">
-          <div className="range-panels">
-            {range.map(({ slug, image }, i) => {
-              const p = findProduct(slug)!
-              return (
-                <AppLink key={slug} to={`/katalog/${slug}`} className="range-panel" data-parallax={[0.08, 0.3, 0.16, 0.42][i]} data-parallax-enter style={{ '--ratio': picRatio(image) } as CSSProperties}>
-                  <Pic pid={slug} name={image} alt="" sizes="(max-width: 900px) 55vw, 420px" />
-                  <span className="range-label"><strong>{t(p.name)}</strong><span>{p.temperature}</span></span>
-                </AppLink>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="band" id="ukuran"><Rings kind="sauna" className="rings-room" parallax={-0.3} /><div className="wrap"><RoomPlanner /></div></section>
+      <section className="band" id="ukuran"><Rings kind="sauna" className="rings-room" parallax={-0.6} /><div className="wrap"><RoomPlanner /></div></section>
 
       <section className="band band-places"><Places /></section>
 
@@ -61,14 +34,14 @@ export default function Home() {
       <section className="band band-night" id="keamanan" data-dark><div className="wrap"><SafeUse /></div></section>
 
       <section className="band" id="faq">
-        <Rings kind="ice" className="rings-faq" parallax={-0.3} />
+        <Rings kind="ice" className="rings-faq" parallax={-0.6} />
         <div className="wrap faq">
           <div className="faq-side">
             <h2 className="title">{t('Yang sering ditanyakan', 'Common questions')}</h2>
             <p>{t('Pertanyaan Anda belum ada di sini?', 'Is your question not here?')}</p>
             <WaButton className="btn-line" message={t('Halo NOVA, saya ingin bertanya: ', 'Hello NOVA, I have a question: ')}>{t('Tanya langsung', 'Ask us directly')}</WaButton>
           </div>
-          <div>
+          <div {...depth(0.18, 'enter')}>
             {faqs.map(([q, a], i) => (
               <details key={q.id} name="faq" open={i === 0}>
                 <summary>{t(q)}<Star /></summary>

@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import images from '../images.json'
 import { waLink } from '../config'
+import type { Product } from '../products'
+import { LOGO } from './Logo'
 
 type ImageName = keyof typeof images
 
@@ -14,6 +16,15 @@ export function preloadPic(name: string, sizes: string) {
   img.sizes = sizes
   img.srcset = picSrcSet(name)
 }
+
+/**
+ * Parallax: elemen bergeser `value` kali jaraknya ke tengah layar. Positif terasa dekat, negatif terasa jauh.
+ * 'enter' berhenti begitu elemen sampai di tengah layar; 'wide' diam di ponsel. Gerakannya dihitung CSS di src/sections.css.
+ */
+export const depth = (value: number, mode: 'enter' | 'wide' | '' = '') => ({
+  'data-parallax': mode,
+  style: { '--depth': value } as CSSProperties,
+})
 
 export function Pic({ name, alt, sizes, eager, className, pid, style }: {
   style?: CSSProperties
@@ -40,6 +51,16 @@ export function Pic({ name, alt, sizes, eager, className, pid, style }: {
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={eager ? 'high' : undefined}
     />
+  )
+}
+
+/** Foto produk di dalam huruf O logo: cincin hangat untuk sauna, dingin untuk ice bath. */
+export function ProductOrb({ product, sizes, eager }: { product: Product; sizes: string; eager?: boolean }) {
+  return (
+    <span className={`porb porb-${product.kind}`}>
+      <Pic pid={product.slug} name={product.orb} alt="" sizes={sizes} eager={eager} />
+      <svg viewBox="132 1 140 135" aria-hidden="true"><path d={LOGO.ring} /></svg>
+    </span>
   )
 }
 
@@ -77,7 +98,7 @@ const waterRings = Array.from({ length: 17 }, (_, i) => ringPath(i, true)).join(
 /** Garis lingkar tahun kayu (hangat) dan riak air (dingin) dari katalog cetak. */
 export function Rings({ kind, className = '', parallax }: { kind: 'sauna' | 'ice'; className?: string; parallax?: number }) {
   return (
-    <svg className={`rings rings-${kind} ${className}`} viewBox="0 0 600 600" aria-hidden="true" data-parallax={parallax}>
+    <svg className={`rings rings-${kind} ${className}`} viewBox="0 0 600 600" aria-hidden="true" {...(parallax === undefined ? {} : depth(parallax))}>
       <path d={kind === 'sauna' ? woodRings : waterRings} fill="none" stroke="currentColor" />
     </svg>
   )
@@ -99,13 +120,5 @@ export function CabinShapes({ x, y, s }: { x: number; y: number; s: number }) {
       <line x1={x + s - 8 - door} x2={x + s - 8} y1={y + s} y2={y + s} className="plan-gap" />
       <path d={`M${x + s - 8} ${y + s}v${door}A${door} ${door} 0 0 1 ${x + s - 8 - door} ${y + s}`} className="plan-door" />
     </>
-  )
-}
-
-export function CabinPlan({ side, label }: { side: number; label: string }) {
-  return (
-    <svg className="plan" viewBox="0 0 230 284" role="img" aria-label={label}>
-      <CabinShapes x={2} y={212 - side * 100} s={side * 100} />
-    </svg>
   )
 }

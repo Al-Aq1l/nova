@@ -1,44 +1,56 @@
-import { AppLink } from '../components/AppLink'
-import { Pic, Rings } from '../components/ui'
-import { tx, useLang } from '../lang'
+import { useEffect, useState } from 'react'
+import { AppLink, LinkButton } from '../components/AppLink'
+import { Star } from '../components/Logo'
+import { ProductOrb } from '../components/ui'
+import { useLang } from '../lang'
 import { products } from '../products'
 
-const groups = [
-  { kind: 'sauna', title: tx('Sauna', 'Saunas') },
-  { kind: 'ice', title: tx('Ice bath', 'Ice baths') },
-] as const
+/** Diingat selama kunjungan: produk terakhir tetap terpilih saat kembali, dan animasi masuk cukup sekali. */
+let remembered = 0
+let visited = false
 
 export default function Catalog() {
   const { t } = useLang()
+  const [active, setActive] = useState(remembered)
+  const [previous, setPrevious] = useState(-1)
+  const [fresh] = useState(!visited)
+
+  useEffect(() => {
+    visited = true
+  }, [])
+
+  const show = (i: number) => {
+    if (i === active) return
+    remembered = i
+    setPrevious(active)
+    setActive(i)
+  }
+
   return (
-    <>
+    <section className="index" data-dark data-kind={products[active].kind} data-fresh={fresh || undefined} data-swapped={previous >= 0 || undefined}>
       <title>{t('Katalog | NOVA Sauna & Ice Bath', 'Catalogue | NOVA Sauna & Ice Bath')}</title>
-      <div className="wrap page-head">
+      <div className="index-bg index-bg-heat" />
+      <div className="index-bg index-bg-ice" />
+
+      <div className="index-inner">
         <h1>{t('Katalog', 'Catalogue')}</h1>
-        <p className="lead">{t('Buka salah satu produk untuk memilih ukuran dan fitur, lalu kirim pilihan itu lewat WhatsApp untuk mendapat penawaran.', 'Open a product to choose its size and features, then send the selection on WhatsApp to get a quote.')}</p>
+        <ul className="index-list">
+          {products.map((p, i) => (
+            <li key={p.slug} data-kind={p.kind} data-state={i === active ? 'on' : i === previous ? 'was' : 'off'}>
+              <AppLink to={`/katalog/${p.slug}`} onPointerEnter={() => show(i)} onFocus={() => show(i)}>
+                <span className="index-orb"><ProductOrb product={p} eager={i === active} sizes="(max-width: 900px) 70vw, 560px" /></span>
+                <span className="index-name"><span>{t(p.name)}</span></span>
+                <span className="index-meta"><Star /><span>{p.temperature}</span><span>{t(p.capacity)}</span></span>
+              </AppLink>
+              <div className="index-more">
+                <p>{t(p.summary)}</p>
+                <LinkButton light to={`/katalog/${p.slug}`}>{t('Lihat detail', 'View details')}</LinkButton>
+              </div>
+            </li>
+          ))}
+        </ul>
         <a className="text-link" href="/katalog-nova.pdf" download>{t('Unduh katalog lengkap (PDF, 18 MB)', 'Download the full catalogue (PDF, 18 MB, in Indonesian)')}</a>
       </div>
-      {groups.map((g) => (
-        <section key={g.kind} id={g.kind} className={`band band-${g.kind}`}>
-          <Rings kind={g.kind} className="rings-right" parallax={-0.35} />
-          <div className="wrap">
-            <h2>{t(g.title)}</h2>
-            <div className={`pair pair-${g.kind}`}>
-              {products.filter((p) => p.kind === g.kind).map((p, i) => (
-                <article key={p.slug}>
-                  <Pic pid={p.slug} name={p.gallery[0].image} alt={t(p.gallery[0].alt)} eager={g.kind === 'sauna' && i < 2} sizes="(max-width: 700px) 100vw, 640px" />
-                  <h3><AppLink to={`/katalog/${p.slug}`}>{t(p.name)}</AppLink></h3>
-                  <p>{t(p.summary)}</p>
-                  <dl className="facts">
-                    <div><dt>{t('Suhu', 'Temperature')}</dt><dd>{p.temperature}</dd></div>
-                    <div><dt>{t('Kapasitas', 'Capacity')}</dt><dd>{t(p.capacity)}</dd></div>
-                  </dl>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      ))}
-    </>
+    </section>
   )
 }

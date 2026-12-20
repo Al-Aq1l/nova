@@ -2,15 +2,15 @@
 @property --sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
 
 .stage {
-  --enter: 0; --drop: 0; --water: 0; --out: 0;
+  --enter: 0; --drop: 0; --water: 0; --t: 0; --all: 0; --out: 0;
   --d: min(64svh, 42vw);
   --dx: 19vw; --dy: 2svh; --shrink: 0.04;
-  height: 580svh; margin-top: calc(-1 * var(--header));
+  height: 535svh; margin-top: calc(-1 * var(--header));
   background: #15110d; color: var(--cream);
 }
 .stage-view { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 /* Saat bagian berikutnya naik menutupi, adegan ini tertinggal pelan dan meredup. */
-.orb, .stage-story { translate: 0 calc(var(--out) * -16svh); }
+.orb, .stage-story, .picks { translate: 0 calc(var(--out) * -16svh); }
 .orb { scale: calc(1 - var(--out) * 0.08); }
 .stage-story { opacity: calc(1 - var(--out) * 1.6); }
 .stage-view::after { content: ''; position: absolute; inset: 0; background: #0b0806; opacity: calc(var(--out) * 0.7); pointer-events: none; }
@@ -41,11 +41,11 @@
 .stage[data-intro] .line > span { transform: translateY(110%); }
 
 .rings.orb-rings { inset: -62%; width: auto; right: -62%; top: -62%; color: var(--cream); }
-.rings-sauna.orb-rings { opacity: max(0.002, var(--enter) * (1 - var(--water)) * 0.16); transform: rotate(calc(var(--drop) * 40deg)); }
-.rings-ice.orb-rings { opacity: max(0.002, var(--water) * 0.26); transform: scale(calc(0.8 + var(--water) * 0.35)); }
+.rings-sauna.orb-rings { opacity: max(0.002, var(--enter) * (1 - var(--water)) * 0.2); transform: rotate(calc(var(--t) * 120deg)); }
+.rings-ice.orb-rings { opacity: max(0.002, var(--water) * 0.26); transform: scale(calc(0.8 + var(--water) * 0.35)) rotate(calc(var(--t) * 40deg)); }
 
 /* Bintang bergerak di sepanjang lengkung O seperti jarum termometer. */
-.orb-hand { position: absolute; inset: 0; opacity: max(0.002, var(--enter)); transform: rotate(calc(-52deg + var(--drop) * 104deg)); }
+.orb-hand { position: absolute; inset: 0; opacity: max(0.002, var(--enter)); transform: rotate(calc(-62deg + var(--t) * 124deg)); }
 .orb-hand svg { position: absolute; left: 106%; top: 50%; width: 3.25rem; margin: -1.625rem; color: #f0a35e; }
 .stage[data-scene='dingin'] .orb-hand svg { color: #a9dbea; }
 .orb-hand svg { transition: color 500ms; filter: drop-shadow(0 0 14px rgb(0 0 0 / 0.5)); }
@@ -84,19 +84,54 @@
 .stage-panel[data-on='true'] { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity 450ms 140ms, transform 600ms 140ms var(--ease), visibility 0s; }
 .stage-panel .btn { margin-top: 0.5rem; }
 
-/* ---------- Empat produk: satu baris, sama tinggi, foto utuh ---------- */
-.range { position: relative; z-index: 1; margin-top: -100svh; background: var(--ink); color: var(--cream); padding-block: var(--band); }
-.wrap.range-wrap { width: min(100% - 2 * clamp(1.125rem, 4vw, 3rem), 84rem); }
-.range-panels { display: flex; gap: 1.5rem 0.75rem; margin-top: clamp(1.5rem, 3vw, 2.25rem); }
-.range-panel { flex: var(--ratio) 1 0; min-width: 0; text-decoration: none; transition: opacity 260ms; }
-.range-panel img { width: 100%; border-radius: var(--radius); }
-.range-label { display: grid; gap: 0.1rem; margin-top: 0.85rem; }
-.range-label strong { font: 400 1.25rem/1.2 var(--serif); }
-.range-panel:focus-visible { outline-color: var(--cream); border-radius: var(--radius); }
+/* ---------- Lingkaran terbelah menjadi empat produk ---------- */
+.stage-bg-all { opacity: max(0.002, var(--all)); background: linear-gradient(98deg, #6a3413, #2c160b 40%, #0e222a 62%, #24596d); }
+.orb-ghost { position: absolute; visibility: hidden; left: calc(50% + var(--dx)); top: calc(49% + var(--dy)); width: calc(var(--d) * (1 - var(--shrink))); aspect-ratio: 1; transform: translate(-50%, -50%); }
+/* Foto yang sama sudah dipasang di titik yang sama, jadi pergantiannya tidak terlihat. */
+.stage[data-split='true'] .orb-zoom { visibility: hidden; }
+.stage[data-split='true'] .orb-hand { opacity: calc(1 - var(--all) * 6); }
+.stage[data-split='true'] .rings-ice.orb-rings { opacity: max(0.002, 0.26 - var(--all) * 0.6); }
+.stage[data-split='true'] .stage-number { opacity: calc(1 - var(--all) * 5); }
+
+.porb { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.porb img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.porb img[data-pid='sauna-sungkai'] { object-position: 40% 50%; }
+.porb svg { position: absolute; width: 122.8%; left: -9.4%; top: -9.6%; overflow: visible; pointer-events: none; transition: rotate 900ms var(--ease); }
+.porb-sauna svg { fill: #b25a26; }
+.porb-ice svg { fill: #5fa3ba; }
+
+.picks { position: absolute; inset: var(--header) 0 0; display: grid; align-content: center; gap: clamp(2rem, 7svh, 4.5rem); opacity: 0; }
+.stage[data-split='true'] .picks { opacity: calc(1 - var(--out) * 0.6); }
+.stage:not([data-scene='semua']) .picks { pointer-events: none; }
+.picks h2 { text-align: center; font-size: clamp(2.25rem, 5vw, 4.5rem); line-height: 1.04; letter-spacing: -0.03em; opacity: calc((var(--all) - 0.45) * 2.6); transform: translateY(calc((1 - var(--all)) * 5rem)); }
+.picks ul { --slot: min(17.2vw, 36svh, 20rem); display: grid; grid-template-columns: repeat(4, var(--slot)); justify-content: center; gap: calc(var(--slot) * 0.36); translate: calc(var(--slot) * -0.015) 0; }
+.picks li { position: relative; }
+.pick-lead { z-index: 1; }
+.pick { display: grid; gap: calc(var(--slot) * 0.2); text-align: center; text-decoration: none; transition: opacity 300ms; }
+.pick-slot { display: block; }
+.pick-slot .porb { will-change: transform; }
+.pick-label { display: grid; gap: 0.15rem; margin-inline: -12%; opacity: calc((var(--all) - 0.86) * 7.2); }
+.pick-label strong { font: 400 clamp(1.125rem, 1.7vw, 1.5rem)/1.2 var(--serif); }
+.pick-label > span { color: rgb(246 236 221 / 0.78); font-variant-numeric: tabular-nums; }
+.pick:focus-visible { outline-color: var(--cream); outline-offset: 1rem; border-radius: 1rem; }
 @media (hover: hover) {
-  .range-panels:hover .range-panel:not(:hover) { opacity: 0.45; }
+  .picks ul:hover .pick:not(:hover) { opacity: 0.42; }
+  .pick:hover .porb svg { rotate: 46deg; }
 }
 
+main > .band { z-index: 1; }
+.stage + .band { margin-top: -100svh; }
+/*
+ * Bagian yang sudah selesai dibaca tertahan dan meredup, lalu bagian berikutnya naik menumpuk di atasnya.
+ * Dijalankan CSS (bukan JavaScript), jadi tetap mulus di ponsel. Browser tanpa dukungan menggulir biasa.
+ */
+@supports (animation-timeline: view()) {
+  main > .band:not(:last-child) { view-timeline: --bagian block; animation: tertahan linear both; animation-timeline: --bagian; animation-range: exit; }
+  main > .band:not(:last-child)::after { content: ''; position: absolute; z-index: 2; inset: 0; background: var(--bayangan, #3a2413); pointer-events: none; animation: meredup linear both; animation-timeline: --bagian; animation-range: exit; }
+  main > [data-dark] { --bayangan: #0b0806; }
+  @keyframes tertahan { to { translate: 0 min(40svh, 40%); } }
+  @keyframes meredup { from { opacity: 0; } to { opacity: 0.55; } }
+}
 /* ---------- Transisi antarhalaman ---------- */
 .header { view-transition-name: header; }
 .spark { display: none; }
@@ -116,7 +151,10 @@
 @keyframes iris { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(var(--r) at var(--x) var(--y)); } }
 @keyframes spark { 0% { transform: rotate(-90deg) scale(0); } 35% { transform: rotate(0) scale(1); opacity: 1; } 100% { transform: rotate(70deg) scale(1.9); opacity: 0; } }
 
-[data-vt='morph']::view-transition-group(product) { z-index: 2; overflow: clip; border-radius: var(--radius); }
+[data-vt='morph']::view-transition-group(product) { z-index: 2; }
+/* Foto berangkat sebagai lingkaran dan tiba sebagai persegi, atau sebaliknya. */
+[data-vt='morph']::view-transition-image-pair(product) { animation: reshape 620ms cubic-bezier(0.5, 0, 0.1, 1) both; }
+@keyframes reshape { from { clip-path: inset(1px round var(--shape-from)); } to { clip-path: inset(0 round var(--shape-to)); } }
 [data-vt='morph']::view-transition-old(product), [data-vt='morph']::view-transition-new(product) { height: 100%; object-fit: cover; }
 [data-vt='morph']::view-transition-old(root) { animation-duration: 260ms; }
 [data-vt='morph']::view-transition-new(root) { animation-duration: 460ms; }
@@ -139,11 +177,18 @@
   .stage-panels { top: 1.25rem; width: 100%; max-width: 26rem; }
   .stage-panel { gap: 0.4rem; }
   .stage-panel .btn { margin-top: 0.4rem; }
+  .stage-bg-all { background: linear-gradient(174deg, #6a3413, #2c160b 44%, #0e222a 60%, #24596d); }
+  .orb-ghost { top: calc(47.5% + var(--dy)); }
+  .picks { gap: clamp(1.5rem, 4svh, 2.5rem); }
+  .picks ul { --slot: min(34vw, 20svh); grid-template-columns: repeat(2, var(--slot)); gap: clamp(1rem, 3svh, 1.75rem) calc(var(--slot) * 0.38); }
+  .pick { gap: calc(var(--slot) * 0.16); }
+  .pick-label { font-size: 0.9375rem; }
+  .pick-label strong { font-size: 1.0625rem; }
 }
-@media (max-width: 900px) {
-  .range-panels { flex-wrap: wrap; }
-  .range-panel { flex-basis: calc(var(--ratio) * 38%); }
-  .range-label strong { font-size: 1.125rem; }
+
+@media (max-height: 600px) {
+  .picks { gap: 1rem; }
+  .picks h2 { font-size: 1.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

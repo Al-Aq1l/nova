@@ -21,6 +21,8 @@ export type Product = {
   temperature: string
   capacity: Text
   gallery: { image: string; alt: Text }[]
+  /** Foto yang dipakai di dalam lingkaran logo. */
+  orb: string
   sizeTitle: Text
   sizes: Size[]
   addons: Text[]
@@ -55,6 +57,7 @@ const iceAddons = [
 export const products: Product[] = [
   {
     slug: 'sauna-sungkai',
+    orb: 'sauna-crop',
     kind: 'sauna',
     name: tx('Sauna Kayu Sungkai', 'Sungkai Wood Sauna'),
     summary: tx(
@@ -103,6 +106,7 @@ export const products: Product[] = [
   },
   {
     slug: 'sauna-custom',
+    orb: 'sauna-custom',
     kind: 'sauna',
     name: tx('Sauna Custom', 'Custom Sauna'),
     summary: tx(
@@ -150,6 +154,7 @@ export const products: Product[] = [
   },
   {
     slug: 'ice-bath-sungkai',
+    orb: 'ice-sungkai',
     kind: 'ice',
     name: tx('Ice Bath Kayu Sungkai', 'Sungkai Wood Ice Bath'),
     summary: tx(
@@ -189,6 +194,7 @@ export const products: Product[] = [
   },
   {
     slug: 'ice-bath-jati',
+    orb: 'ice-jati',
     kind: 'ice',
     name: tx('Ice Bath Kayu Jati', 'Teak Wood Ice Bath'),
     summary: tx(

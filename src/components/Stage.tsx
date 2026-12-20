@@ -1,22 +1,38 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLang } from '../lang'
-import { LinkButton } from './AppLink'
+import { products } from '../products'
+import { AppLink, LinkButton } from './AppLink'
 import { playIntro, shouldPlayIntro } from './intro'
 import { LOGO, Star } from './Logo'
-import { Pic, Rings } from './ui'
+import { glideTo } from '../scroll'
+import { Pic, ProductOrb, Rings } from './ui'
 
-type Scene = 'hero' | 'panas' | 'jeda' | 'dingin'
+type Scene = 'hero' | 'panas' | 'jeda' | 'dingin' | 'semua'
 
 const HOT = 90
 const COLD = 3
+/**
+ * Panjang adegan dalam tinggi layar: perjalanan suhu, lalu lingkarannya terbelah menjadi empat produk.
+ * Dibuat rapat supaya setiap gulir langsung terlihat hasilnya, tanpa bagian yang diam.
+ */
+const JOURNEY = 2.4
+const SPLIT_FROM = 2.05
+const SPLIT_TO = 3.05
+/** Ditambah sedikit jeda setelah terbelah, satu layar adegan, dan satu layar untuk ditutup bagian berikutnya. */
+const TOTAL = SPLIT_TO + 0.3 + 2
 /** Posisi tiap adegan untuk prefers-reduced-motion: langsung berganti, tanpa gerak di antaranya. */
-const STILLS: Record<Scene, number> = { hero: 0, panas: 0.32, jeda: 0.58, dingin: 1 }
+const STILLS: Record<Scene, number> = { hero: 0, panas: 0.21, jeda: 0.55, dingin: 1, semua: 1 }
+/** Lingkaran terakhir pada perjalanan suhu adalah Ice Bath Sungkai. Tiga lainnya keluar dari baliknya. */
+const LEAD = products.findIndex((p) => p.slug === 'ice-bath-sungkai')
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const span = (p: number, from: number, to: number) => clamp((p - from) / (to - from))
 const smooth = (v: number) => v * v * (3 - 2 * v)
 
-const sceneAt = (p: number): Scene => (p < 0.13 ? 'hero' : p < 0.46 ? 'panas' : p < 0.72 ? 'jeda' : 'dingin')
+const sceneAt = (travel: number): Scene => {
+  const p = travel / JOURNEY
+  return p < 0.1 ? 'hero' : p < 0.42 ? 'panas' : p < 0.66 ? 'jeda' : travel < SPLIT_FROM + 0.1 ? 'dingin' : 'semua'
+}
 
 export function Stage() {
   const { t } = useLang()
@@ -31,57 +47,94 @@ export function Stage() {
     let frame = 0
     let last = 0
     let current = -1
+    let shownAll = -1
 
-    const target = () => {
-      const box = el.getBoundingClientRect()
-      // Satu layar terakhir dipakai bagian berikutnya untuk naik menutupi adegan ini.
-      return clamp(-box.top / (box.height - 2 * innerHeight))
+    const target = (box: DOMRect) => Math.min(SPLIT_TO, Math.max(0, (-box.top / box.height) * TOTAL))
+
+    const ghost = el.querySelector('.orb-ghost')!
+    const slots = [...el.querySelectorAll('.pick-slot')]
+    const orbs = slots.map((s) => s.firstElementChild as HTMLElement)
+
+    /** Posisi awal dan akhir lingkaran. Diukur sekali saat terbelah dimulai, dan lagi bila ukuran layar berubah. */
+    let geometry: { from: DOMRect; rest: DOMRect[] } | null = null
+
+    /** Lingkaran utama mengecil ke tempatnya, yang lain keluar dari baliknya ke tempat masing-masing. */
+    const split = (all: number) => {
+      if (all === 0 || all === 1) geometry = null
+      if (all > 0 && all < 1) geometry ??= { from: ghost.getBoundingClientRect(), rest: slots.map((s) => s.getBoundingClientRect()) }
+      const { from, rest } = geometry ?? { from: ghost.getBoundingClientRect(), rest: slots.map((s) => s.getBoundingClientRect()) }
+      const home = rest[LEAD]
+      const lead = smooth(span(all, 0, 0.72))
+      const size = from.width / home.width
+      orbs.forEach((orb, i) => {
+        const out = i === LEAD ? 1 : smooth(span(all, 0.3 + Math.abs(i - LEAD) * 0.05, 0.88 + Math.abs(i - LEAD) * 0.04))
+        const x = (1 - lead) * (from.left + from.width / 2 - home.left - home.width / 2) + (1 - out) * (home.left - rest[i].left)
+        const y = (1 - lead) * (from.top + from.height / 2 - home.top - home.height / 2) + (1 - out) * (home.top - rest[i].top)
+        orb.style.transform = all === 1 ? '' : `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(1 + (1 - lead) * (size - 1)).toFixed(4)})`
+        orb.style.opacity = i === LEAD || out > 0 ? '1' : '0'
+      })
     }
 
     const paint = (raw: number) => {
       const next = sceneAt(raw)
-      const p = reduced.matches ? STILLS[next] : raw
-      const drop = span(p, 0.44, 0.76)
-      el.style.setProperty('--enter', smooth(span(p, 0.01, 0.2)).toFixed(4))
+      const p = reduced.matches ? STILLS[next] : clamp(raw / JOURNEY)
+      const all = reduced.matches ? Number(next === 'semua') : span(raw, SPLIT_FROM, SPLIT_TO)
+      el.style.setProperty('--all', all.toFixed(4))
+      // Posisi lingkaran produk hanya dihitung ulang bila tahap terbelahnya berubah.
+      if (all !== shownAll) {
+        shownAll = all
+        el.dataset.split = String(all > 0)
+        split(all)
+      }
+      const drop = span(p, 0.2, 0.8)
+      el.style.setProperty('--enter', smooth(span(p, 0.01, 0.22)).toFixed(4))
       el.style.setProperty('--drop', drop.toFixed(4))
-      el.style.setProperty('--water', smooth(span(p, 0.58, 0.8)).toFixed(4))
+      el.style.setProperty('--water', smooth(span(p, 0.55, 0.82)).toFixed(4))
+      // Bergerak terus dari awal sampai lingkarannya terbelah: bintang dan garis latar selalu mengikuti gulir.
+      el.style.setProperty('--t', (reduced.matches ? p : clamp(raw / SPLIT_FROM)).toFixed(4))
       numberRef.current!.textContent = String(Math.round(HOT + (COLD - HOT) * smooth(drop)))
       setScene(next)
     }
 
     const tick = (now: number) => {
-      const goal = target()
+      const box = el.getBoundingClientRect()
+      cover(box)
+      const goal = target(box)
       const dt = Math.min(now - last, 50)
       last = now
-      current += (goal - current) * (1 - Math.exp(-dt / 85))
-      const settled = Math.abs(goal - current) < 0.0004
+      current += (goal - current) * (1 - Math.exp(-dt / 60))
+      const settled = Math.abs(goal - current) < 0.001
       if (settled) current = goal
       paint(current)
       frame = settled ? 0 : requestAnimationFrame(tick)
     }
 
-    const cover = () => {
-      const box = el.getBoundingClientRect()
+    const cover = (box: DOMRect) => {
       const out = reduced.matches ? 0 : clamp((2 * innerHeight - box.bottom) / innerHeight)
       el.style.setProperty('--out', out.toFixed(4))
     }
 
     const wake = () => {
-      cover()
-      if (frame || target() === current) return
+      if (frame) return
       last = performance.now()
       frame = requestAnimationFrame(tick)
     }
+    const resize = () => {
+      geometry = null
+      shownAll = -1
+      wake()
+    }
 
-    current = target()
+    const box = el.getBoundingClientRect()
+    current = target(box)
     paint(current)
-    cover()
+    cover(box)
     addEventListener('scroll', wake, { passive: true })
-    addEventListener('resize', wake)
+    addEventListener('resize', resize)
     return () => {
       cancelAnimationFrame(frame)
       removeEventListener('scroll', wake)
-      removeEventListener('resize', wake)
+      removeEventListener('resize', resize)
     }
   }, [])
 
@@ -92,6 +145,12 @@ export function Stage() {
 
   useEffect(() => (intro ? playIntro(ref.current!, () => setIntro(false)) : undefined), [intro])
 
+  /** Tombol Tab bisa sampai ke produk sebelum adegannya tiba. Bawa layarnya ke sana. */
+  const revealPicks = () => {
+    const el = ref.current!
+    if (scene !== 'semua') glideTo(el.offsetTop + (el.offsetHeight * (SPLIT_TO + 0.05)) / TOTAL)
+  }
+
   const panel = (name: Scene) => ({ className: 'stage-panel', 'data-on': scene === name, inert: scene !== name })
 
   return (
@@ -99,6 +158,8 @@ export function Stage() {
       <div className="stage-view">
         <div className="stage-bg stage-bg-heat" />
         <div className="stage-bg stage-bg-ice" />
+        <div className="stage-bg stage-bg-all" />
+        <span className="orb-ghost" />
 
         <div className="orb">
           <Rings kind="sauna" className="orb-rings" />
@@ -149,6 +210,20 @@ export function Stage() {
               <LinkButton light to="/katalog/ice-bath-sungkai">{t('Lihat ice bath', 'See the ice bath')}</LinkButton>
             </div>
           </div>
+        </div>
+
+        <div className="picks" onFocus={revealPicks}>
+          <h2>{t('Empat produk, satu ruang', 'Four products, one room')}</h2>
+          <ul>
+            {products.map((product, i) => (
+              <li key={product.slug} className={i === LEAD ? 'pick-lead' : undefined}>
+                <AppLink to={`/katalog/${product.slug}`} className="pick">
+                  <span className="pick-slot"><ProductOrb product={product} eager={i === LEAD} sizes={i === LEAD ? '(max-width: 760px) 100vw, 800px' : '(max-width: 760px) 60vw, 480px'} /></span>
+                  <span className="pick-label"><strong>{t(product.name)}</strong><span>{product.temperature}</span></span>
+                </AppLink>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

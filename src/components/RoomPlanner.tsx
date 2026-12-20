@@ -4,7 +4,7 @@ import { useTween } from '../motion'
 import { findProduct } from '../products'
 import { LinkButton } from './AppLink'
 import { LOGO } from './Logo'
-import { CabinShapes, WaButton } from './ui'
+import { CabinShapes, depth as parallax, WaButton } from './ui'
 
 const sauna = findProduct('sauna-sungkai')!
 const sizes = sauna.sizes.filter((s) => s.side)
@@ -66,6 +66,7 @@ export function RoomPlanner() {
       <svg
         ref={svg}
         className="planner-plan"
+        {...parallax(0.24, 'enter')}
         viewBox="-14 -40 494 470"
         role="img"
         aria-label={t(`Denah ruang ${room} dengan kabin ${size.label.id}. ${status}`, `Plan of a ${room} room with a ${size.label.en} cabin. ${status}`)}

@@ -1,11 +1,24 @@
-import { useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useState, type CSSProperties } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AppLink } from '../components/AppLink'
-import { SafeUse } from '../components/SafeUse'
-import { CabinPlan, Pic, Rings, WaButton } from '../components/ui'
+import { SafeUseRows } from '../components/SafeUse'
+import { Pic, picRatio, WaButton } from '../components/ui'
 import { tx, useLang } from '../lang'
 import { chillerAddon, findProduct, products, type Product } from '../products'
 import NotFound from './NotFound'
+
+/** Kembali ke halaman sebelumnya di situs ini (posisi gulirnya ikut kembali). Dibuka langsung dari luar: ke katalog. */
+function BackButton() {
+  const { t } = useLang()
+  const navigate = useNavigate()
+  const cameFromSite = (window.history.state?.idx ?? 0) > 0
+  return (
+    <button type="button" className="back" onClick={() => (cameFromSite ? navigate(-1) : navigate('/katalog', { viewTransition: true }))}>
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 10H4m5-5-5 5 5 5" /></svg>
+      {t('Kembali', 'Back')}
+    </button>
+  )
+}
 
 const venues = [
   tx('Rumah', 'Home'),
@@ -23,7 +36,7 @@ export default function ProductPage() {
 function Detail({ product }: { product: Product }) {
   const { t } = useLang()
   const [params, setParams] = useSearchParams()
-  const [photo, setPhoto] = useState(0)
+  const [photo, setPhoto] = useState<number | null>(null)
   const [addons, setAddons] = useState<string[]>([])
   const [venue, setVenue] = useState('')
   const [city, setCity] = useState('')
@@ -55,28 +68,43 @@ function Detail({ product }: { product: Product }) {
     t('Mohon info harga dan waktu pengerjaannya. Terima kasih.', 'Please let me know the price and lead time. Thank you.'),
   ].join('\n')
 
-  const current = product.gallery[photo]
+  const current = product.gallery[photo ?? 0]
   const others = products.filter((p) => p.slug !== product.slug)
+  const facts = [
+    size.dims,
+    size.power && `${t('mesin', 'heater')} ${t(size.power, size.power.replace(',', '.'))}`,
+    size.fits && `${t('cocok untuk', 'suits')} ${t(size.fits).charAt(0).toLowerCase()}${t(size.fits).slice(1)}`,
+  ].filter(Boolean)
 
   return (
     <div className={`product product-${product.kind}`}>
       <title>{`${t(product.name)} | NOVA`}</title>
-      <Rings kind={product.kind} className="rings-right" parallax={-0.35} />
       <div className="wrap">
-        <nav className="crumb" aria-label={t('Lokasi halaman', 'Breadcrumb')}>
-          <AppLink to="/katalog">{t('Katalog', 'Catalogue')}</AppLink>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{t(product.name)}</span>
-        </nav>
+        <div className="crumb-row">
+          <BackButton />
+          <nav className="crumb" aria-label={t('Lokasi halaman', 'Breadcrumb')}>
+            <AppLink to="/katalog">{t('Katalog', 'Catalogue')}</AppLink>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{t(product.name)}</span>
+          </nav>
+        </div>
 
         <div className="buy">
           <div className="gallery">
-            <Pic key={current.image} className="gallery-main" pid={product.slug} name={current.image} alt={t(current.alt)} eager sizes="(max-width: 760px) 100vw, 520px" />
+            <Pic
+              key={current.image}
+              className={photo === null ? 'gallery-main' : 'gallery-main swapped'}
+              pid={product.slug}
+              name={current.image}
+              alt={t(current.alt)}
+              eager
+              sizes="(max-width: 760px) 100vw, 520px"
+            />
             {product.gallery.length > 1 && (
               <div className="thumbs">
                 {product.gallery.map((g, i) => (
-                  <button key={g.image} type="button" aria-label={t(g.alt)} aria-pressed={i === photo} onClick={() => setPhoto(i)}>
-                    <Pic name={g.image} alt="" sizes="110px" />
+                  <button key={g.image} type="button" aria-label={t(g.alt)} aria-pressed={g === current} onClick={() => setPhoto(i)}>
+                    <Pic name={g.image} alt="" sizes="64px" />
                   </button>
                 ))}
               </div>
@@ -84,34 +112,28 @@ function Detail({ product }: { product: Product }) {
           </div>
 
           <div className="config">
-            <h1>{t(product.name)}</h1>
-            <p className="lead">{t(product.summary)}</p>
+            <div className="config-head">
+              <h1>{t(product.name)}</h1>
+              <p>{t(product.summary)}</p>
+            </div>
 
             <fieldset>
               <legend>{t(product.sizeTitle)}</legend>
-              <div className="options">
+              <div className="sizes">
                 {product.sizes.map((s) => (
-                  <label key={s.id} className="option">
+                  <label key={s.id}>
                     <input
                       type="radio"
                       name="ukuran"
                       checked={s.id === size.id}
                       onChange={() => setParams({ ukuran: s.id }, { replace: true, preventScrollReset: true })}
                     />
-                    <span><strong>{t(s.label)}</strong><small>{t(s.note)}</small></span>
+                    <span>{t(s.label)}</span>
+                    <small>{t(s.note)}</small>
                   </label>
                 ))}
               </div>
-              {size.side && (
-                <div className="size-detail">
-                  <CabinPlan side={size.side} label={t(`Denah kabin ${size.label.id}`, `Floor plan of the ${size.label.en} cabin`)} />
-                  <dl>
-                    <div><dt>{t('Dimensi (P × L × T)', 'Dimensions (L × W × H)')}</dt><dd>{size.dims}</dd></div>
-                    <div><dt>{t('Mesin sauna', 'Heater')}</dt><dd>{t(size.power!, size.power!.replace(',', '.'))}</dd></div>
-                    <div><dt>{t('Cocok untuk', 'Suits')}</dt><dd>{t(size.fits!)}</dd></div>
-                  </dl>
-                </div>
-              )}
+              {facts.length > 0 && <p className="size-facts">{facts.join(', ')}</p>}
               {needsDims && (
                 <label className="field">
                   {t('Ukuran ruang, bila sudah tahu', 'Room size, if you know it')}
@@ -122,11 +144,11 @@ function Detail({ product }: { product: Product }) {
 
             <fieldset>
               <legend>{t('Fitur tambahan', 'Extras')}</legend>
-              <div className="checks">
+              <div className="chips">
                 {availableAddons.map((a) => (
                   <label key={a.id}>
                     <input type="checkbox" checked={addons.includes(a.id)} onChange={() => toggleAddon(a.id)} />
-                    {t(a)}
+                    <span>{t(a)}</span>
                   </label>
                 ))}
               </div>
@@ -148,50 +170,51 @@ function Detail({ product }: { product: Product }) {
 
             <div className="send">
               <p>
-                <strong>{sizeText}</strong>
+                <strong>{t(size.label)}</strong>
                 {chosenAddons.length > 0 && <span>{t(`${chosenAddons.length} fitur tambahan`, `${chosenAddons.length} extra${chosenAddons.length > 1 ? 's' : ''}`)}</span>}
               </p>
               <WaButton message={message}>{t('Minta penawaran', 'Request a quote')}</WaButton>
             </div>
-            <p className="hint">{t('WhatsApp terbuka dengan pilihan di atas sudah tertulis. Anda bisa mengubahnya sebelum mengirim.', 'WhatsApp opens with your selection already written. You can edit it before sending.')}</p>
+            <p className="hint">{t('WhatsApp terbuka dengan pilihan Anda sudah tertulis, dan masih bisa diubah sebelum dikirim.', 'WhatsApp opens with your selection already written, and you can still edit it before sending.')}</p>
           </div>
         </div>
 
-        <div className="specs">
-          <div>
+        <section className="part">
+          <div className="part-side">
             <h2>{t('Spesifikasi', 'Specifications')}</h2>
-            <ul className="plain">{product.strengths.map((s) => <li key={s.id}>{t(s)}</li>)}</ul>
+            <ul>{product.strengths.map((s) => <li key={s.id}>{t(s)}</li>)}</ul>
           </div>
-          <dl>
+          <dl className="rows">
             {product.specs.map(([k, v]) => <div key={k.id}><dt>{t(k)}</dt><dd>{t(v)}</dd></div>)}
           </dl>
-        </div>
+        </section>
 
         {product.details && (
-          <section className="craft">
+          <section className="part">
             <h2>{t('Detail pengerjaan', 'Craft details')}</h2>
-            <ul>
+            <ul className="craft">
               {product.details.map((d) => (
-                <li key={d.image}><Pic name={d.image} alt="" sizes="(max-width: 700px) 50vw, 400px" />{t(d.label)}</li>
+                <li key={d.image}><Pic name={d.image} alt="" sizes="(max-width: 760px) 50vw, 240px" />{t(d.label)}</li>
               ))}
             </ul>
           </section>
         )}
 
-        <SafeUse />
+        <section className="part">
+          <h2>{t('Penggunaan yang aman', 'Using it safely')}</h2>
+          <SafeUseRows />
+        </section>
 
-        <section className="others">
+        <section className="part">
           <h2>{t('Produk lain', 'Other products')}</h2>
-          <ul>
+          <div className="others">
             {others.map((p) => (
-              <li key={p.slug}>
-                <AppLink to={`/katalog/${p.slug}`}>
-                  <Pic pid={p.slug} name={p.gallery[0].image} alt="" sizes="(max-width: 700px) 100px, 400px" />
-                  <span>{t(p.name)}</span>
-                </AppLink>
-              </li>
+              <AppLink key={p.slug} to={`/katalog/${p.slug}`} className="range-panel" style={{ '--ratio': picRatio(p.gallery[0].image) } as CSSProperties}>
+                <Pic pid={p.slug} name={p.gallery[0].image} alt="" sizes="(max-width: 760px) 60vw, 300px" />
+                <span className="range-label"><strong>{t(p.name)}</strong><span>{p.temperature}</span></span>
+              </AppLink>
             ))}
-          </ul>
+          </div>
         </section>
       </div>
     </div>

@@ -26,13 +26,21 @@ const isVisible = (el: Element | null) => {
   return r.bottom > 0 && r.top < innerHeight
 }
 
-function prepare(x: number, y: number, slug?: string) {
+const shapeOf = (path: string) => (productSlug(path) ? '16px' : '50%')
+
+/** Elemen foto produk yang sedang terlihat di layar. */
+const isShown = (slug?: string) => isVisible(document.querySelector(`[data-pid="${slug}"]`))
+
+function prepare(x: number, y: number, to: string, slug?: string) {
+  const from = lastPath
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
   pending = () => {
     root.dataset.vt = slug ? 'morph' : 'iris'
     root.style.setProperty('--x', `${x}px`)
     root.style.setProperty('--y', `${y}px`)
     root.style.setProperty('--r', `${radius}px`)
+    root.style.setProperty('--shape-from', shapeOf(from))
+    root.style.setProperty('--shape-to', shapeOf(to))
     morphRule.textContent = slug ? `[data-pid="${slug}"]{view-transition-name:product}` : ''
   }
 }
@@ -44,20 +52,20 @@ export function setupTransitions() {
     const link = (e.target as Element).closest?.('a')
     if (!link || link.target || link.origin !== location.origin || link.pathname === location.pathname) return
     const slug = productSlug(link.pathname)
-    const source = slug ? document.querySelector(`[data-pid="${slug}"]`) : null
     const box = link.getBoundingClientRect()
     const fromKeyboard = e.detail === 0
     prepare(
       fromKeyboard ? box.x + box.width / 2 : e.clientX,
       fromKeyboard ? box.y + box.height / 2 : e.clientY,
-      isVisible(source) ? slug : undefined,
+      link.pathname,
+      isShown(slug) ? slug : undefined,
     )
   }, true)
 
   addEventListener('popstate', () => {
     if (location.pathname === lastPath) return
     const slug = productSlug(lastPath) ?? productSlug(location.pathname)
-    prepare(innerWidth / 2, innerHeight / 2, isVisible(document.querySelector(`[data-pid="${slug}"]`)) ? slug : undefined)
+    prepare(innerWidth / 2, innerHeight / 2, location.pathname, isShown(slug) ? slug : undefined)
   }, true)
 
   // React Router tidak memberi tahu kapan transisinya selesai, jadi penandanya dibersihkan dari sini.

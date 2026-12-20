@@ -12,15 +12,19 @@ npm run build    # hasil di dist/
 |---|---|
 | Nomor WhatsApp | `src/config.ts` |
 | Produk, ukuran, fitur, spesifikasi (ID dan EN) | `src/products.ts` |
+| Foto di dalam lingkaran (`orb`) | `src/products.ts` |
 | FAQ dan urutan bagian beranda | `src/pages/Home.tsx` |
 | Denah ruang, tempat, cara pesan, penggunaan aman | `RoomPlanner.tsx`, `Places.tsx`, `Steps.tsx`, `SafeUse.tsx` di `src/components/` |
 | Footer | `src/components/Layout.tsx` |
 | Gaya bagian bawah beranda dan footer | `src/sections.css` |
+| Halaman Katalog | `src/pages/Catalog.tsx`, gayanya di `src/catalog.css` |
+| Gaya halaman detail produk | `src/product.css` |
 | Warna, huruf, tata letak | `src/styles.css` |
-| Teks adegan 90 °C ke 3 °C | `src/components/Stage.tsx` |
+| Teks adegan 90 °C ke 3 °C dan empat lingkaran produk | `src/components/Stage.tsx` |
 | Intro logo: urutan dan durasi | `src/components/intro.ts` |
 | Transisi antarhalaman | `src/transitions.ts`, gayanya di `src/motion.css` |
-| Parallax: kekuatan tiap elemen | atribut `data-parallax` di komponennya, mesinnya di `src/parallax.ts` |
+| Bagian yang saling menumpuk saat digulir | `tertahan` dan `meredup` di `src/motion.css` |
+| Parallax: kekuatan tiap elemen | `depth(...)` di komponennya, gerakannya di awal `src/sections.css` |
 | Logo (vektor) | `src/components/Logo.tsx` |
 | Foto | `public/images/`, ukurannya dicatat di `src/images.json` |
 

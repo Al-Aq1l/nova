@@ -5,11 +5,10 @@
 [data-parallax], main > section, .stage, .steps, .footer-inner { overflow-anchor: none; }
 
 /*
- * Parallax dan gerak yang mengikuti gulir dihitung browser bersamaan dengan gulirnya, jadi tidak pernah tertinggal.
- * Wadahnya memakai overflow: clip (bukan hidden), karena hidden membuat browser menganggapnya wadah gulir sendiri.
- * Browser tanpa dukungan, dan pengunjung yang mematikan animasi, melihat posisi akhirnya saja.
+ * Parallax dan gerak yang mengikuti gulir berjalan di desktop (min-width: 901px).
+ * Di layar mobile/tablet gulir dibuat sederhana tanpa pergeseran parallax atau tumpang tindih.
  */
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     [data-parallax] { animation: parallax linear both; animation-timeline: view(); animation-range: cover; }
     [data-parallax='enter'] { animation-name: parallax-enter; animation-range: cover 0% cover 50%; }
@@ -36,15 +35,6 @@
     @keyframes tanda-v { from { transform: translateX(-138px); opacity: 0; } 28% { opacity: 0; } 83% { opacity: 1; } }
     @keyframes tanda-a { from { transform: translateX(-254px); opacity: 0; } 28% { opacity: 0; } 83% { opacity: 1; } }
     @keyframes tanda-s { from { transform: rotate(-180deg); } }
-
-    @media (max-width: 760px) {
-      :root { --strength: 0.45; }
-      [data-parallax='wide'] { animation: none; }
-      .disc-hot, .disc-cold { animation-name: parallax-enter, rondo-atas; animation-range: cover 0% cover 50%, cover 0% cover 35%; }
-      .disc-cold { animation-name: parallax-enter, rondo-bawah; }
-      @keyframes rondo-atas { from { transform: translateY(30%); } }
-      @keyframes rondo-bawah { from { transform: translateY(-30%); } }
-    }
   }
 }
 
@@ -88,22 +78,49 @@
 .planner-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .planner-note { font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
 
-/* ---------- Tempat ---------- */
-.band-places { background: var(--sand-deep); }
-.places { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(2rem, 7vw, 6.5rem); align-items: center; }
-.places-photo { position: relative; aspect-ratio: 1; margin: 6% 12% 6% 6%; }
-.places-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.places-photo img.on { animation: open-disc 700ms cubic-bezier(0.6, 0, 0.15, 1); }
+/* ---------- Tempat (slide area penggunaan) ---------- */
+.band-places { background: var(--sand-deep); padding-block: clamp(3.5rem, 7vw, 6rem); }
+.places { display: grid; gap: clamp(1.5rem, 3vw, 2.25rem); }
+.places-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
+.places-head .title { max-width: 16ch; }
+.places-nav { display: flex; align-items: center; gap: 0.65rem; }
+.places-count { margin-right: 0.5rem; font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.places-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0;
+  border: 1px solid rgb(17 16 14 / 0.24); border-radius: 999px;
+  background: var(--paper); color: var(--ink);
+  transition: background-color 180ms, color 180ms, border-color 180ms, transform 150ms var(--ease);
+}
+.places-btn:active { transform: scale(0.95); }
+.places-btn:focus-visible { border-radius: 999px; }
+
+.places-track {
+  display: flex; overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radius);
+}
+.places-track::-webkit-scrollbar { display: none; }
+.places-slide { flex: 0 0 100%; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.places-media { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: #191613; }
+.places-media img { width: 100%; height: 100%; object-fit: cover; }
+.places-caption { display: none; }
+
+.places-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 2rem); }
+.places-tabs button {
+  display: grid; align-content: start; gap: 0.35rem;
+  padding: 1.1rem 0 0; border: 0; border-top: 2px solid rgb(17 16 14 / 0.14);
+  background: none; text-align: left;
+  opacity: 0.52;
+  transition: opacity 220ms, border-color 220ms;
+}
+.places-tabs button[data-on='true'] { opacity: 1; border-top-color: var(--ember); }
+.places-num { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--ember); }
+.places-tabs strong { font: 400 clamp(1.25rem, 1.9vw, 1.625rem)/1.18 var(--serif); color: var(--ink); }
+.places-tabs button > span:last-child { font-size: 0.9375rem; line-height: 1.5; color: var(--muted); }
+.places-dots { display: none; }
 @keyframes open-disc { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(50% at 50% 50%); } }
-/* Cincin logo: diameter dalamnya 114 dari 140 satuan lebar viewBox. */
-.places-photo svg { position: absolute; z-index: 99; width: 122.8%; left: -9.6%; top: -10%; fill: var(--ember); overflow: visible; }
-.places h2 { font-size: 1.25rem; letter-spacing: 0; }
-.places ul { margin-top: 1rem; }
-.places li { padding: clamp(0.9rem, 1.8vw, 1.4rem) 0; border-bottom: 1px solid var(--line); }
-.places li:last-child { border: 0; }
-.places button { padding: 0; border: 0; background: none; text-align: left; font: 400 clamp(1.875rem, 4.2vw, 3.375rem)/1.08 var(--serif); letter-spacing: -0.022em; color: #7d756c; transition: color 220ms; }
-.places li[data-on='true'] button { color: var(--ink); }
-.places li p { margin-top: 0.35rem; color: var(--muted); }
 
 /* ---------- Cara pesan ---------- */
 .band-paper { overflow: visible; }
@@ -172,7 +189,9 @@ details[open]::details-content { height: auto; }
 
 @media (hover: hover) {
   .footer-end a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
-  .planner-sizes label:hover span, .places button:hover { color: var(--ink); }
+  .planner-sizes label:hover span { color: var(--ink); }
+  .places-tabs button:hover { opacity: 1; }
+  .places-btn:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
   .planner-handle:hover .handle-disc { transform: scale(1.12); }
 }
 
@@ -180,6 +199,7 @@ details[open]::details-content { height: auto; }
   .planner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .planner-head, .planner-plan { grid-column: 1; grid-row: auto; }
   .planner-plan { max-width: 34rem; }
+  .steps li[data-on='false'] { opacity: 1; }
   .faq { grid-template-columns: minmax(0, 1fr); }
   .faq-side { position: static; }
 }
@@ -188,8 +208,15 @@ details[open]::details-content { height: auto; }
   .rings-faq { display: none; }
   .planner-plan text { font-size: 21px; }
   .planner-status { min-height: 2.6em; }
-  .places { grid-template-columns: minmax(0, 1fr); }
-  .places-photo { width: min(62vw, 18rem); }
+  .places-head .title { max-width: none; }
+  .places-media { aspect-ratio: 4 / 3; }
+  .places-caption { display: grid; gap: 0.35rem; padding-top: 1.1rem; }
+  .places-caption h3 { font-size: clamp(1.5rem, 6.2vw, 1.875rem); }
+  .places-caption p { color: var(--muted); font-size: 0.9688rem; }
+  .places-tabs { display: none; }
+  .places-dots { display: flex; justify-content: center; gap: 0.45rem; }
+  .places-dots span { width: 8px; height: 8px; border-radius: 999px; background: rgb(17 16 14 / 0.22); transition: width 260ms var(--ease), background-color 220ms; }
+  .places-dots span[data-on='true'] { width: 24px; background: var(--ember); }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .steps-side { position: static; }
   .steps-number { display: none; }

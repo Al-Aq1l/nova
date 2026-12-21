@@ -6,7 +6,6 @@ import { LOGO, Star } from './Logo'
 import { Pic, Rings } from './ui'
 
 type Scene = 'hero' | 'panas' | 'jeda' | 'dingin' | 'tentang'
-type AboutItem = { kind: 'word'; text: string } | { kind: 'pill'; image: string; alt: string }
 
 const HOT = 90
 const COLD = 3
@@ -31,8 +30,6 @@ const sceneAt = (travel: number): Scene => {
   return p < 0.1 ? 'hero' : p < 0.42 ? 'panas' : p < 0.66 ? 'jeda' : travel < ABOUT_FROM + 0.12 ? 'dingin' : 'tentang'
 }
 
-const words = (text: string): AboutItem[] => text.split(' ').map((word) => ({ kind: 'word', text: word }))
-
 export function Stage() {
   const { t } = useLang()
   const ref = useRef<HTMLElement>(null)
@@ -40,22 +37,20 @@ export function Stage() {
   const [scene, setScene] = useState<Scene>('hero')
   const [intro, setIntro] = useState(shouldPlayIntro)
 
-  const statement: AboutItem[] = [
-    ...words(t('NOVA merancang sauna kayu dan ice bath sesuai ruang Anda:', 'NOVA builds wooden saunas and ice baths for your space:')),
-    { kind: 'pill', image: 'sauna-sungkai-interior', alt: t('Interior sauna kayu Sungkai dengan cahaya hangat', 'Sungkai wood sauna interior with warm light') },
-    ...words(t('panas untuk melepas penat,', 'proper warmth to unwind,')),
-    { kind: 'pill', image: 'ice-jati', alt: t('Ice bath kayu Jati dengan chiller', 'Teak wood ice bath with its chiller') },
-    ...words(t('dingin untuk menyegarkan tubuh, agar jeda terbaik ada di ruang sendiri.', 'brief cold to reset, so the quietest hour happens right where you are.')),
-  ]
+  const statement = t(
+    'NOVA hadir sebagai penyedia sauna dan ice bath sesuai ruang Anda. Dirancang presisi dari ukuran hingga pemasangan, untuk kualitas istirahat dan pemulihan terbaik setiap hari.',
+    'NOVA provides custom-fitted saunas and ice baths for your space. Planned with precision from sizing to installation, for better rest and daily recovery.',
+  ).split(' ')
 
   useLayoutEffect(() => {
     const el = ref.current!
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    const compact = matchMedia('(max-width: 900px)')
     let frame = 0
     let last = 0
     let current = -1
 
-    const target = (box: DOMRect) => Math.min(ABOUT_TO, Math.max(0, (-box.top / box.height) * TOTAL))
+    const target = (box: DOMRect) => Math.min(ABOUT_TO, Math.max(0, (-box.top / box.height) * (compact.matches ? TOTAL - 1 : TOTAL)))
 
     // Hanya nilai yang benar-benar berubah yang ditulis: menulis nilai yang sama tetap memicu gambar ulang.
     const written: Record<string, string> = {}
@@ -98,7 +93,7 @@ export function Stage() {
     }
 
     const cover = (box: DOMRect) => {
-      const out = reduced.matches ? 0 : clamp((2 * innerHeight - box.bottom) / innerHeight)
+      const out = reduced.matches || compact.matches ? 0 : clamp((2 * innerHeight - box.bottom) / innerHeight)
       set('--out', out)
     }
 
@@ -132,7 +127,7 @@ export function Stage() {
 
   // Foto adegan berikutnya didekode lebih dulu, supaya gulir pertama tidak tersendat.
   useEffect(() => {
-    ref.current!.querySelectorAll<HTMLImageElement>('.hero-frame img, .orb-photo img, .about-pill img').forEach((img) => img.decode().catch(() => {}))
+    ref.current!.querySelectorAll<HTMLImageElement>('.hero-frame img, .orb-photo img').forEach((img) => img.decode().catch(() => {}))
   }, [])
 
   useEffect(() => (intro ? playIntro(ref.current!, () => setIntro(false)) : undefined), [intro])
@@ -151,7 +146,7 @@ export function Stage() {
             <Pic name="hero" eager sizes="100vw" alt="" />
           </div>
           <div className="hero-frame">
-            <Pic name="hero" eager sizes="(max-width: 760px) 92vw, 62vw" alt={t('Ruang wellness dengan sauna kaca dan ice bath kayu', 'Wellness room with a glass sauna and a wooden ice bath')} />
+            <Pic name="hero" eager sizes="(max-width: 760px) 92vw, 62vw" alt={t('Ruang wellness dengan sauna kaca dan ice bath', 'Wellness room with a glass sauna and an ice bath')} />
           </div>
         </div>
 
@@ -160,8 +155,8 @@ export function Stage() {
           <Rings kind="ice" className="orb-rings" />
           <div className="orb-zoom">
             <div className="orb-photo">
-              <Pic className="orb-sauna" name="sauna-crop" eager sizes="(max-width: 760px) 100vw, 800px" alt={t('Interior sauna kayu Sungkai dengan lampu hangat', 'Sungkai wood sauna glowing with warm light')} />
-              <Pic className="orb-ice" name="ice-sungkai" eager sizes="(max-width: 760px) 100vw, 800px" alt={t('Ice bath kayu Sungkai dengan chiller', 'Sungkai wood ice bath with its chiller')} />
+              <Pic className="orb-sauna" name="sauna-crop" eager sizes="(max-width: 760px) 100vw, 800px" alt={t('Interior sauna dengan pencahayaan hangat', 'Sauna interior glowing with warm light')} />
+              <Pic className="orb-ice" name="ice-sungkai" eager sizes="(max-width: 760px) 100vw, 800px" alt={t('Ice bath dengan chiller', 'Ice bath with its chiller')} />
             </div>
             <svg className="mark mark-ring" viewBox="0 0 526 136" aria-hidden="true"><path d={LOGO.ring} /></svg>
             <svg className="mark mark-ring mark-ring-cold" viewBox="0 0 526 136" aria-hidden="true"><path d={LOGO.ring} /></svg>
@@ -176,12 +171,12 @@ export function Stage() {
         </div>
 
         <h1 className="stage-title">
-          <span className="line"><span>{t('Sauna kayu', 'Wooden sauna')}</span></span>{' '}
+          <span className="line"><span>{t('Sauna', 'Sauna')}</span></span>{' '}
           <span className="line"><span>{t('dan ice bath.', 'and ice bath.')}</span></span>
         </h1>
 
         <div className="wrap stage-foot" inert={scene !== 'hero'}>
-          <p>{t('Sauna dan ice bath kayu, dibuat presisi sesuai ruang Anda.', 'Wooden saunas and ice baths, built to fit your space.')}</p>
+          <p>{t('Penyedia sauna dan ice bath, dibuat presisi sesuai ruang Anda.', 'Sauna and ice bath provider, built to fit your space.')}</p>
           <span className="stage-cue">{t('Gulir', 'Scroll')}</span>
           <LinkButton light to="/katalog">{t('Lihat katalog', 'View catalogue')}</LinkButton>
         </div>
@@ -191,16 +186,16 @@ export function Stage() {
           <div className="stage-panels">
             <div {...panel('panas')}>
               <h2>{t('Panas', 'Heat')}</h2>
-              <p>{t('Kabin kayu Sungkai dengan pemanas batu. Suhunya diatur dari 60 sampai 90 °C.', 'A Sungkai wood cabin with a stone heater, set anywhere from 60 to 90 °C.')}</p>
+              <p>{t('Kabin sauna dengan pemanas batu dan kontrol suhu digital, dapat diatur dari 60 hingga 90 °C.', 'A sauna cabin with a stone heater and digital control, set anywhere from 60 to 90 °C.')}</p>
               <LinkButton light to="/katalog/sauna-sungkai">{t('Lihat sauna', 'See the sauna')}</LinkButton>
             </div>
             <div {...panel('jeda')}>
               <h2>{t('Jeda', 'Pause')}</h2>
-              <p>{t('Keluar, duduk, minum air. Tubuh perlu waktu sebelum pindah dari panas ke dingin.', 'Step out, sit down, drink some water. Your body needs time between hot and cold.')}</p>
+              <p>{t('Keluar, duduk, minum air. Tubuh perlu jeda sebelum beralih dari panas ke dingin.', 'Step out, sit down, drink some water. Your body needs a pause between hot and cold.')}</p>
             </div>
             <div {...panel('dingin')}>
               <h2>{t('Dingin', 'Cold')}</h2>
-              <p>{t('Bak kayu berinsulasi dengan chiller. Airnya dijaga di antara 3 dan 15 °C.', 'An insulated wooden tub with a chiller that holds the water between 3 and 15 °C.')}</p>
+              <p>{t('Ice bath berinsulasi dengan chiller yang menjaga suhu air stabil antara 3 hingga 15 °C.', 'An insulated ice bath with a chiller that keeps the water steady between 3 and 15 °C.')}</p>
               <LinkButton light to="/katalog/ice-bath-sungkai">{t('Lihat ice bath', 'See the ice bath')}</LinkButton>
             </div>
           </div>
@@ -208,21 +203,17 @@ export function Stage() {
 
         <div className="about" aria-hidden={scene !== 'tentang'}>
           <p className="about-copy" style={{ '--n': statement.length } as CSSProperties}>
-            {statement.map((item, i) => (
+            {statement.map((word, i) => (
               <Fragment key={i}>
                 {i > 0 && ' '}
-                <span className={item.kind === 'pill' ? 'about-pill' : 'about-word'} style={{ '--i': i } as CSSProperties}>
-                  {item.kind === 'pill'
-                    ? <Pic name={item.image} alt={item.alt} sizes="(max-width: 760px) 96px, 160px" />
-                    : item.text}
-                </span>
+                <span className="about-word" style={{ '--i': i } as CSSProperties}>{word}</span>
               </Fragment>
             ))}
           </p>
           <p className="about-meta">
             <span>NOVA</span>
             <span aria-hidden="true">·</span>
-            <span>{t('SAUNA KAYU & ICE BATH', 'WOODEN SAUNA & ICE BATH')}</span>
+            <span>{t('SAUNA & ICE BATH', 'SAUNA & ICE BATH')}</span>
             <span aria-hidden="true">·</span>
             <span>{t('DIBUAT SESUAI RUANG', 'BUILT TO YOUR SPACE')}</span>
           </p>

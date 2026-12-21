@@ -78,7 +78,6 @@
 }
 .index-shot[data-on='true'] { opacity: 1; transform: none; z-index: 1; }
 .index-shot img { width: 100%; height: 100%; object-fit: cover; }
-.index-shot img[data-pid='sauna-sungkai'] { object-position: 42% 50%; }
 
 .index-detail {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.25rem;

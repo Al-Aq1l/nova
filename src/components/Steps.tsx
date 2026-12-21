@@ -4,7 +4,7 @@ import { useScrollProgress } from '../motion'
 import { Star } from './Logo'
 
 const steps = [
-  [tx('Konsultasi', 'Consultation'), tx('Kirim pilihan produk dari halaman katalog, atau ceritakan ruang Anda di WhatsApp. Konsultasi desainnya gratis.', 'Send your selection from the catalogue, or describe your space on WhatsApp. Design advice is free.')],
+  [tx('Konsultasi', 'Consultation'), tx('Kirim pilihan produk dari katalog, atau ceritakan ruang Anda di WhatsApp. Konsultasi desainnya gratis.', 'Send your selection from the catalogue, or describe your space on WhatsApp. Design advice is free.')],
   [tx('Spesifikasi dan harga', 'Spec and price'), tx('Kami sesuaikan ukuran, layout, dan daya mesin. Dimensi, material, harga, instalasi, dan garansi dikonfirmasi sebelum Anda memesan.', 'We settle size, layout and heater power. Dimensions, materials, price, installation and warranty are confirmed before you order.')],
   [tx('Produksi dan pengiriman', 'Build and delivery'), tx('Unit dikerjakan sesuai spesifikasi yang disetujui, lalu dikirim ke lokasi Anda.', 'Your unit is built to the approved spec, then delivered to your location.')],
   [tx('Pemasangan', 'Installation'), tx('Tim kami memasang di tempat. Dukungan teknis tetap tersedia setelahnya.', 'Our team installs it on site. Technical support continues afterwards.')],

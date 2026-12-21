@@ -10,6 +10,7 @@ import './sections.css'
 import './product.css'
 import './catalog.css'
 import { LangProvider } from './lang'
+import { SECTIONS } from './places'
 import { rememberPath, setupTransitions } from './transitions'
 import { skipIntro } from './components/intro'
 import { Shell } from './components/Shell'
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
     element: <Shell />,
     children: [
       { path: '/', element: <Home /> },
+      ...SECTIONS.map((id) => ({ path: `/${id}`, element: <Home /> })),
       { path: '/katalog', element: <Catalog /> },
       { path: '/katalog/:slug', element: <ProductPage /> },
       { path: '*', element: <NotFound /> },

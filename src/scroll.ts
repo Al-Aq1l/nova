@@ -14,9 +14,20 @@ export function glideTo(top: number) {
 }
 
 /** offsetTop tidak terpengaruh pergeseran parallax, jadi pendaratannya selalu tepat. */
-export function glideToSection(id: string) {
+const sectionTop = (id: string) => {
   const el = document.getElementById(id)
-  if (el) glideTo(el.offsetTop - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))
+  return el ? el.offsetTop - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) : null
+}
+
+export function glideToSection(id: string) {
+  const top = sectionTop(id)
+  if (top !== null) glideTo(top)
+}
+
+/** Langsung di tempat, tanpa meluncur: untuk halaman yang baru dibuka. */
+export function jumpToSection(id: string) {
+  const top = sectionTop(id)
+  if (top !== null) window.scrollTo({ top, behavior: 'instant' })
 }
 
 /** Tombol Tab bisa mendarat di elemen yang sedang tertutup bagian berikutnya. Geser supaya terlihat. */

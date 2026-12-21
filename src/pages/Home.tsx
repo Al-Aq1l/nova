@@ -1,3 +1,5 @@
+import { useLayoutEffect } from 'react'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { Star } from '../components/Logo'
 import { Places } from '../components/Places'
 import { RoomPlanner } from '../components/RoomPlanner'
@@ -6,6 +8,8 @@ import { Stage } from '../components/Stage'
 import { Steps } from '../components/Steps'
 import { depth, Rings, WaButton } from '../components/ui'
 import { tx, useLang } from '../lang'
+import { sectionOf } from '../places'
+import { jumpToSection } from '../scroll'
 
 const faqs = [
   [tx('Berapa harganya?', 'How much does it cost?'), tx('Harga mengikuti ukuran, jenis kayu, mesin, dan fitur yang dipilih. Susun pilihan Anda di halaman produk, kirim lewat WhatsApp, dan kami balas dengan penawaran.', 'Price depends on size, timber, machinery and features. Put your selection together on a product page, send it on WhatsApp, and we will reply with a quote.')],
@@ -16,8 +20,40 @@ const faqs = [
   [tx('Apakah ada garansi?', 'Is there a warranty?'), tx('Mesin sauna dan mesin pendingin bergaransi sesuai ketentuan. Rinciannya kami cantumkan di penawaran sebelum Anda memesan.', 'Sauna heaters and cooling units carry a warranty under our terms. The details are in your quote before you order.')],
 ]
 
+let firstLoad = true
+
+/**
+ * Dibuka langsung di /ukuran dan sejenisnya (refresh, tautan yang dibagikan, atau dari halaman lain):
+ * langsung berada di bagian itu. Tombol kembali/maju memakai posisi gulir yang tersimpan.
+ * Tautan lama /#ukuran diganti menjadi /ukuran.
+ */
+function useLandOnSection() {
+  const { pathname, hash } = useLocation()
+  const navigate = useNavigate()
+  const type = useNavigationType()
+
+  useLayoutEffect(() => {
+    const first = firstLoad
+    firstLoad = false
+    const old = sectionOf('/' + hash.slice(1))
+    if (old) {
+      navigate(`/${old}`, { replace: true, preventScrollReset: true })
+      requestAnimationFrame(() => jumpToSection(old))
+      return
+    }
+    const id = sectionOf(pathname)
+    if (!id) return
+    // Saat pertama dibuka, pemulih gulir React Router berjalan sesudah ini, jadi tunggu satu frame.
+    if (first) requestAnimationFrame(() => jumpToSection(id))
+    else if (type !== 'POP') jumpToSection(id)
+    // Hanya saat beranda muncul; klik di dalam beranda sudah digulirkan oleh AppLink.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
 export default function Home() {
   const { t } = useLang()
+  useLandOnSection()
 
   return (
     <>

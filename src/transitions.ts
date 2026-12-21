@@ -5,6 +5,7 @@
  * - morph : foto produk yang diklik membesar menjadi foto utama di halaman produk, dan sebaliknya.
  * Browser tanpa dukungan langsung berpindah halaman tanpa animasi.
  */
+import { pageOf } from './places'
 import { products } from './products'
 
 const root = document.documentElement
@@ -50,7 +51,7 @@ export function setupTransitions() {
 
   document.addEventListener('click', (e) => {
     const link = (e.target as Element).closest?.('a')
-    if (!link || link.target || link.origin !== location.origin || link.pathname === location.pathname) return
+    if (!link || link.target || link.origin !== location.origin || pageOf(link.pathname) === pageOf(location.pathname)) return
     const slug = productSlug(link.pathname)
     const box = link.getBoundingClientRect()
     const fromKeyboard = e.detail === 0
@@ -63,7 +64,7 @@ export function setupTransitions() {
   }, true)
 
   addEventListener('popstate', () => {
-    if (location.pathname === lastPath) return
+    if (pageOf(location.pathname) === pageOf(lastPath)) return
     const slug = productSlug(lastPath) ?? productSlug(location.pathname)
     prepare(innerWidth / 2, innerHeight / 2, location.pathname, isShown(slug) ? slug : undefined)
   }, true)

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useLang, type Lang } from '../lang'
+import { pageOf, SECTIONS } from '../places'
 import { AppLink } from './AppLink'
 import { Logo, LOGO, Star } from './Logo'
 import { WaButton } from './ui'
@@ -20,13 +21,12 @@ function LangToggle() {
 }
 
 const HEADER_HEIGHT = 64
-const SECTIONS = ['ukuran', 'cara-pesan', 'keamanan', 'faq']
 
 export function Header() {
   const { t, lang } = useLang()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [dark, setDark] = useState(pathname === '/' || pathname === '/katalog')
+  const [dark, setDark] = useState(pageOf(pathname) === '/' || pathname === '/katalog')
   const [solid, setSolid] = useState(false)
   const [active, setActive] = useState('')
   const navRef = useRef<HTMLElement>(null)
@@ -129,10 +129,10 @@ export function Header() {
         <nav id="menu" ref={navRef} className={open ? 'nav open' : 'nav'} aria-label={t('Menu utama', 'Main menu')}>
           <span ref={starRef} className="nav-star"><Star /></span>
           {item('katalog', '/katalog', t('Katalog', 'Catalogue'), false)}
-          {item('ukuran', '/#ukuran', t('Ukuran', 'Sizes'))}
-          {item('cara-pesan', '/#cara-pesan', t('Cara pesan', 'How to order'))}
-          {item('keamanan', '/#keamanan', t('Penggunaan aman', 'Safe use'))}
-          {item('faq', '/#faq', 'FAQ')}
+          {item('ukuran', '/ukuran', t('Ukuran', 'Sizes'))}
+          {item('cara-pesan', '/cara-pesan', t('Cara pesan', 'How to order'))}
+          {item('keamanan', '/keamanan', t('Penggunaan aman', 'Safe use'))}
+          {item('faq', '/faq', 'FAQ')}
         </nav>
         <div className="header-actions">
           <LangToggle />
@@ -185,9 +185,9 @@ export function Footer() {
       <div className="wrap footer-end">
         <nav aria-label={t('Menu bawah', 'Footer menu')}>
           <AppLink to="/katalog">{t('Katalog', 'Catalogue')}</AppLink>
-          <AppLink to="/#ukuran">{t('Ukuran', 'Sizes')}</AppLink>
-          <AppLink to="/#cara-pesan">{t('Cara pesan', 'How to order')}</AppLink>
-          <AppLink to="/#faq">FAQ</AppLink>
+          <AppLink to="/ukuran">{t('Ukuran', 'Sizes')}</AppLink>
+          <AppLink to="/cara-pesan">{t('Cara pesan', 'How to order')}</AppLink>
+          <AppLink to="/faq">FAQ</AppLink>
         </nav>
         <p>© {new Date().getFullYear()} NOVA Sauna &amp; Ice Bath</p>
       </div>

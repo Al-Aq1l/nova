@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate, type NavLinkProps } from 'react-router-dom'
+import { pageOf, sectionOf } from '../places'
 import { findProduct } from '../products'
 import { glideTo, glideToSection } from '../scroll'
 import { preloadPic } from './ui'
@@ -10,14 +11,15 @@ const GALLERY_SIZES = '(max-width: 760px) 100vw, 520px'
 export function AppLink({ to, onClick, ...props }: Omit<NavLinkProps, 'to'> & { to: string }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const [path, hash] = to.split('?')[0].split('#')
+  const path = to.split('?')[0]
+  const section = sectionOf(path)
 
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e)
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || path !== pathname) return
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || pageOf(path) !== pageOf(pathname)) return
     e.preventDefault()
     navigate(to, { preventScrollReset: true })
-    if (hash) glideToSection(hash)
+    if (section) glideToSection(section)
     else glideTo(0)
   }
 
@@ -26,7 +28,7 @@ export function AppLink({ to, onClick, ...props }: Omit<NavLinkProps, 'to'> & { 
     if (product) preloadPic(product.gallery[0].image, GALLERY_SIZES)
   }
 
-  return <NavLink to={to} end viewTransition onClick={handleClick} onPointerEnter={warmUp} onFocus={warmUp} {...props} />
+  return <NavLink to={to} end viewTransition preventScrollReset={!!section} onClick={handleClick} onPointerEnter={warmUp} onFocus={warmUp} {...props} />
 }
 
 /** Tombol berisi tautan internal: kapsul polos. */

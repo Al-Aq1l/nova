@@ -28,4 +28,6 @@ npm run build    # hasil di dist/
 | Logo (vektor) | `src/components/Logo.tsx` |
 | Foto | `public/images/`, ukurannya dicatat di `src/images.json` |
 
-Saat deploy, arahkan semua rute ke `index.html` (SPA fallback) supaya tautan seperti `/katalog/sauna-sungkai` bisa dibuka langsung.
+Saat deploy, semua rute diarahkan ke `index.html` (SPA fallback) supaya tautan seperti `/katalog/sauna-sungkai` dan `/ukuran` bisa dibuka langsung. Untuk Vercel ini sudah diatur di `vercel.json`.
+
+Bagian beranda punya alamat sendiri tanpa `#`: `/ukuran`, `/cara-pesan`, `/keamanan`, `/faq` (daftarnya di `src/places.ts`).

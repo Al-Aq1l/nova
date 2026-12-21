@@ -1,10 +1,10 @@
 /* Halaman detail produk: latar polos, garis tipis, dan satu kisi dua kolom dari atas sampai bawah. */
-.product { --accent: var(--ember); --hair: rgb(29 26 22 / 0.16); background: var(--paper); padding-bottom: clamp(1rem, 4vw, 3rem); }
-.product-ice { --accent: #24627a; }
-body:has(.product) .header[data-tone='light'] { background: var(--paper); box-shadow: 0 1px rgb(29 26 22 / 0.1); }
+.product { --accent: var(--ember); --hair: rgb(17 16 14 / 0.14); background: var(--paper); padding-bottom: clamp(1rem, 4vw, 3rem); }
+.product-ice { --accent: var(--ink); }
+body:has(.product) .header[data-tone='light'] { background: var(--paper); box-shadow: 0 1px rgb(17 16 14 / 0.1); }
 
 .crumb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 1.25rem 0 1.25rem; }
-.back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1.1rem 0 0.85rem; border: 1px solid rgb(29 26 22 / 0.28); border-radius: 999px; background: none; font-weight: 700; font-size: 0.9375rem; transition: border-color 160ms, background-color 160ms; }
+.back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 1.1rem 0 0.85rem; border: 1px solid rgb(17 16 14 / 0.24); border-radius: 999px; background: none; font-weight: 700; font-size: 0.9375rem; transition: border-color 160ms, background-color 160ms; }
 .back svg { transition: translate 220ms var(--ease); }
 .back:focus-visible { border-radius: 999px; }
 .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 0.9375rem; color: var(--muted); }
@@ -32,7 +32,7 @@ body:has(.product) .header[data-tone='light'] { background: var(--paper); box-sh
 /* Ukuran: baris bergaris tipis, tanda lingkaran O di kiri. */
 .sizes { margin-top: 0.5rem; }
 .sizes label { position: relative; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 0.85rem; min-height: 54px; border-bottom: 1px solid var(--hair); cursor: pointer; }
-.sizes input { appearance: none; width: 18px; height: 18px; margin: 0; border: 1px solid rgb(29 26 22 / 0.5); border-radius: 50%; cursor: pointer; transition: border 160ms; }
+.sizes input { appearance: none; width: 18px; height: 18px; margin: 0; border: 1px solid rgb(17 16 14 / 0.45); border-radius: 50%; cursor: pointer; transition: border 160ms; }
 .sizes input:checked { border: 5.5px solid var(--accent); }
 .sizes input:focus-visible { border-radius: 50%; }
 .sizes span { font: 400 1.25rem/1.2 var(--serif); font-variant-numeric: lining-nums; white-space: nowrap; }
@@ -43,17 +43,17 @@ body:has(.product) .header[data-tone='light'] { background: var(--paper); box-sh
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
 .chips label { position: relative; }
 .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.chips span { display: flex; align-items: center; min-height: 44px; padding: 0 1.05rem; border: 1px solid rgb(29 26 22 / 0.28); border-radius: 999px; font-size: 0.9375rem; transition: background-color 160ms, color 160ms, border-color 160ms; }
+.chips span { display: flex; align-items: center; min-height: 44px; padding: 0 1.05rem; border: 1px solid rgb(17 16 14 / 0.24); border-radius: 999px; font-size: 0.9375rem; transition: background-color 160ms, color 160ms, border-color 160ms; }
 .chips input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
 .chips input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 .field { display: grid; align-content: start; font-weight: 700; }
 fieldset .field { margin-top: 1.5rem; }
-.field input, .field select { width: 100%; min-width: 0; height: 46px; padding: 0; border: 0; border-bottom: 1px solid rgb(29 26 22 / 0.5); border-radius: 0; background-color: transparent; font-weight: 400; transition: border-color 160ms, box-shadow 160ms; }
+.field input, .field select { width: 100%; min-width: 0; height: 46px; padding: 0; border: 0; border-bottom: 1px solid rgb(17 16 14 / 0.42); border-radius: 0; background-color: transparent; font-weight: 400; transition: border-color 160ms, box-shadow 160ms; }
 .field input:focus-visible, .field select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 1px var(--accent); border-radius: 0; }
-.field select { appearance: none; padding-right: 1.5rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231d1a16' stroke-width='1.4'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right center; }
-.field input::placeholder { color: #766b5d; }
+.field select { appearance: none; padding-right: 1.5rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2311100e' stroke-width='1.4'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right center; }
+.field input::placeholder { color: #6f6860; }
 
 .send .btn { width: 100%; height: 56px; font-size: 1.0625rem; }
 .send p { display: none; }

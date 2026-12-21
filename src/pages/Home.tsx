@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { Catalog } from '../components/Catalog'
 import { Star } from '../components/Logo'
 import { Places } from '../components/Places'
 import { RoomPlanner } from '../components/RoomPlanner'
@@ -60,6 +61,8 @@ export default function Home() {
       <title>NOVA Sauna &amp; Ice Bath</title>
 
       <Stage />
+
+      <Catalog />
 
       <section className="band" id="ukuran"><Rings kind="sauna" className="rings-room" parallax={-0.6} /><div className="wrap"><RoomPlanner /></div></section>
 

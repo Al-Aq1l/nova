@@ -16,7 +16,10 @@ export function glideTo(top: number) {
 /** offsetTop tidak terpengaruh pergeseran parallax, jadi pendaratannya selalu tepat. */
 const sectionTop = (id: string) => {
   const el = document.getElementById(id)
-  return el ? el.offsetTop - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) : null
+  if (!el) return null
+  // Bagian katalog sudah memberi jarak untuk menu di dalamnya dan mengisi penuh satu layar.
+  if (el.classList.contains('index')) return el.offsetTop
+  return el.offsetTop - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
 }
 
 export function glideToSection(id: string) {

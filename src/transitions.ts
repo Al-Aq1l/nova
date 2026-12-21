@@ -27,14 +27,24 @@ const isVisible = (el: Element | null) => {
   return r.bottom > 0 && r.top < innerHeight
 }
 
-const shapeOf = (path: string) => (productSlug(path) ? '16px' : '50%')
+const shapeOf = (path: string) => {
+  if (productSlug(path)) return '16px'
+  return matchMedia('(max-width: 900px)').matches ? '11px' : '14px'
+}
+
+const catalogScope = () => (matchMedia('(max-width: 900px)').matches ? '.index-thumb' : '.index-preview')
 
 /** Elemen foto produk yang sedang terlihat di layar. */
-const isShown = (slug?: string) => isVisible(document.querySelector(`[data-pid="${slug}"]`))
+const isShown = (slug?: string) => {
+  if (!slug) return false
+  const el = document.querySelector(`.gallery-main[data-pid="${slug}"], ${catalogScope()} [data-pid="${slug}"]`)
+  return !!el && isVisible(el)
+}
 
 function prepare(x: number, y: number, to: string, slug?: string) {
   const from = lastPath
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  const scope = catalogScope()
   pending = () => {
     root.dataset.vt = slug ? 'morph' : 'iris'
     root.style.setProperty('--x', `${x}px`)
@@ -42,7 +52,7 @@ function prepare(x: number, y: number, to: string, slug?: string) {
     root.style.setProperty('--r', `${radius}px`)
     root.style.setProperty('--shape-from', shapeOf(from))
     root.style.setProperty('--shape-to', shapeOf(to))
-    morphRule.textContent = slug ? `[data-pid="${slug}"]{view-transition-name:product}` : ''
+    morphRule.textContent = slug ? `.gallery-main[data-pid="${slug}"], ${scope} [data-pid="${slug}"]{view-transition-name:product}` : ''
   }
 }
 

@@ -1,29 +1,26 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLang } from '../lang'
-import { products } from '../products'
-import { AppLink, LinkButton } from './AppLink'
+import { LinkButton } from './AppLink'
 import { playIntro, shouldPlayIntro } from './intro'
 import { LOGO, Star } from './Logo'
-import { glideTo } from '../scroll'
-import { Pic, ProductOrb, Rings } from './ui'
+import { Pic, Rings } from './ui'
 
-type Scene = 'hero' | 'panas' | 'jeda' | 'dingin' | 'semua'
+type Scene = 'hero' | 'panas' | 'jeda' | 'dingin' | 'tentang'
+type AboutItem = { kind: 'word'; text: string } | { kind: 'pill'; image: string; alt: string }
 
 const HOT = 90
 const COLD = 3
 /**
- * Panjang adegan dalam tinggi layar: perjalanan suhu, lalu lingkarannya terbelah menjadi empat produk.
+ * Panjang adegan dalam tinggi layar: perjalanan suhu, lalu pernyataan singkat tentang NOVA.
  * Dibuat rapat supaya setiap gulir langsung terlihat hasilnya, tanpa bagian yang diam.
  */
 const JOURNEY = 2.4
-const SPLIT_FROM = 2.05
-const SPLIT_TO = 3.05
-/** Ditambah sedikit jeda setelah terbelah, satu layar adegan, dan satu layar untuk ditutup bagian berikutnya. */
-const TOTAL = SPLIT_TO + 0.3 + 2
+const ABOUT_FROM = 2.08
+const ABOUT_TO = 3.25
+/** Ditambah sedikit jeda setelah pernyataan tampil penuh, satu layar adegan, dan satu layar untuk ditutup bagian berikutnya. */
+const TOTAL = ABOUT_TO + 0.35 + 2
 /** Posisi tiap adegan untuk prefers-reduced-motion: langsung berganti, tanpa gerak di antaranya. */
-const STILLS: Record<Scene, number> = { hero: 0, panas: 0.21, jeda: 0.55, dingin: 1, semua: 1 }
-/** Lingkaran terakhir pada perjalanan suhu adalah Ice Bath Sungkai. Tiga lainnya keluar dari baliknya. */
-const LEAD = products.findIndex((p) => p.slug === 'ice-bath-sungkai')
+const STILLS: Record<Scene, number> = { hero: 0, panas: 0.21, jeda: 0.55, dingin: 1, tentang: 1 }
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const span = (p: number, from: number, to: number) => clamp((p - from) / (to - from))
@@ -31,8 +28,10 @@ const smooth = (v: number) => v * v * (3 - 2 * v)
 
 const sceneAt = (travel: number): Scene => {
   const p = travel / JOURNEY
-  return p < 0.1 ? 'hero' : p < 0.42 ? 'panas' : p < 0.66 ? 'jeda' : travel < SPLIT_FROM + 0.1 ? 'dingin' : 'semua'
+  return p < 0.1 ? 'hero' : p < 0.42 ? 'panas' : p < 0.66 ? 'jeda' : travel < ABOUT_FROM + 0.12 ? 'dingin' : 'tentang'
 }
+
+const words = (text: string): AboutItem[] => text.split(' ').map((word) => ({ kind: 'word', text: word }))
 
 export function Stage() {
   const { t } = useLang()
@@ -41,39 +40,22 @@ export function Stage() {
   const [scene, setScene] = useState<Scene>('hero')
   const [intro, setIntro] = useState(shouldPlayIntro)
 
+  const statement: AboutItem[] = [
+    ...words(t('NOVA merancang sauna kayu dan ice bath sesuai ruang Anda:', 'NOVA builds wooden saunas and ice baths for your space:')),
+    { kind: 'pill', image: 'sauna-sungkai-interior', alt: t('Interior sauna kayu Sungkai dengan cahaya hangat', 'Sungkai wood sauna interior with warm light') },
+    ...words(t('panas untuk melepas penat,', 'proper warmth to unwind,')),
+    { kind: 'pill', image: 'ice-jati', alt: t('Ice bath kayu Jati dengan chiller', 'Teak wood ice bath with its chiller') },
+    ...words(t('dingin untuk menyegarkan tubuh, agar jeda terbaik ada di ruang sendiri.', 'brief cold to reset, so the quietest hour happens right where you are.')),
+  ]
+
   useLayoutEffect(() => {
     const el = ref.current!
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let last = 0
     let current = -1
-    let shownAll = -1
 
-    const target = (box: DOMRect) => Math.min(SPLIT_TO, Math.max(0, (-box.top / box.height) * TOTAL))
-
-    const ghost = el.querySelector('.orb-ghost')!
-    const slots = [...el.querySelectorAll('.pick-slot')]
-    const orbs = slots.map((s) => s.firstElementChild as HTMLElement)
-
-    /** Posisi awal dan akhir lingkaran. Diukur sekali saat terbelah dimulai, dan lagi bila ukuran layar berubah. */
-    let geometry: { from: DOMRect; rest: DOMRect[] } | null = null
-
-    /** Lingkaran utama mengecil ke tempatnya, yang lain keluar dari baliknya ke tempat masing-masing. */
-    const split = (all: number) => {
-      if (all === 0 || all === 1) geometry = null
-      if (all > 0 && all < 1) geometry ??= { from: ghost.getBoundingClientRect(), rest: slots.map((s) => s.getBoundingClientRect()) }
-      const { from, rest } = geometry ?? { from: ghost.getBoundingClientRect(), rest: slots.map((s) => s.getBoundingClientRect()) }
-      const home = rest[LEAD]
-      const lead = smooth(span(all, 0, 0.72))
-      const size = from.width / home.width
-      orbs.forEach((orb, i) => {
-        const out = i === LEAD ? 1 : smooth(span(all, 0.3 + Math.abs(i - LEAD) * 0.05, 0.88 + Math.abs(i - LEAD) * 0.04))
-        const x = (1 - lead) * (from.left + from.width / 2 - home.left - home.width / 2) + (1 - out) * (home.left - rest[i].left)
-        const y = (1 - lead) * (from.top + from.height / 2 - home.top - home.height / 2) + (1 - out) * (home.top - rest[i].top)
-        orb.style.transform = all === 1 ? '' : `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(1 + (1 - lead) * (size - 1)).toFixed(4)})`
-        orb.style.opacity = i === LEAD || out > 0 ? '1' : '0'
-      })
-    }
+    const target = (box: DOMRect) => Math.min(ABOUT_TO, Math.max(0, (-box.top / box.height) * TOTAL))
 
     // Hanya nilai yang benar-benar berubah yang ditulis: menulis nilai yang sama tetap memicu gambar ulang.
     const written: Record<string, string> = {}
@@ -88,20 +70,15 @@ export function Stage() {
     const paint = (raw: number) => {
       const next = sceneAt(raw)
       const p = reduced.matches ? STILLS[next] : clamp(raw / JOURNEY)
-      const all = reduced.matches ? Number(next === 'semua') : span(raw, SPLIT_FROM, SPLIT_TO)
-      set('--all', all)
-      // Posisi lingkaran produk hanya dihitung ulang bila tahap terbelahnya berubah.
-      if (all !== shownAll) {
-        shownAll = all
-        el.dataset.split = String(all > 0)
-        split(all)
-      }
+      const about = reduced.matches ? Number(next === 'tentang') : span(raw, ABOUT_FROM, ABOUT_TO)
+      set('--about', about)
+      set('--read', reduced.matches ? Number(next === 'tentang') * 1.2 : span(about, 0.2, 0.96) * 1.18)
       const drop = span(p, 0.2, 0.8)
       set('--enter', smooth(span(p, 0.01, 0.22)))
       set('--drop', drop)
       set('--water', smooth(span(p, 0.55, 0.82)))
-      // Bergerak terus dari awal sampai lingkarannya terbelah: bintang dan garis latar selalu mengikuti gulir.
-      set('--t', reduced.matches ? p : clamp(raw / SPLIT_FROM))
+      // Bergerak terus dari awal sampai pernyataan muncul: bintang dan garis latar selalu mengikuti gulir.
+      set('--t', reduced.matches ? p : clamp(raw / ABOUT_FROM))
       const degrees = String(Math.round(HOT + (COLD - HOT) * smooth(drop)))
       if (number.textContent !== degrees) number.textContent = degrees
       setScene(next)
@@ -138,38 +115,27 @@ export function Stage() {
       last = performance.now()
       frame = requestAnimationFrame(tick)
     }
-    const resize = () => {
-      geometry = null
-      shownAll = -1
-      wake()
-    }
 
     const box = el.getBoundingClientRect()
     current = target(box)
     paint(current)
     cover(box)
     addEventListener('scroll', wake, { passive: true })
-    addEventListener('resize', resize)
+    addEventListener('resize', wake)
     return () => {
       cancelAnimationFrame(frame)
       watch.disconnect()
       removeEventListener('scroll', wake)
-      removeEventListener('resize', resize)
+      removeEventListener('resize', wake)
     }
   }, [])
 
   // Foto adegan berikutnya didekode lebih dulu, supaya gulir pertama tidak tersendat.
   useEffect(() => {
-    ref.current!.querySelectorAll<HTMLImageElement>('.orb-photo img').forEach((img) => img.decode().catch(() => {}))
+    ref.current!.querySelectorAll<HTMLImageElement>('.hero-frame img, .orb-photo img, .about-pill img').forEach((img) => img.decode().catch(() => {}))
   }, [])
 
   useEffect(() => (intro ? playIntro(ref.current!, () => setIntro(false)) : undefined), [intro])
-
-  /** Tombol Tab bisa sampai ke produk sebelum adegannya tiba. Bawa layarnya ke sana. */
-  const revealPicks = () => {
-    const el = ref.current!
-    if (scene !== 'semua') glideTo(el.offsetTop + (el.offsetHeight * (SPLIT_TO + 0.05)) / TOTAL)
-  }
 
   const panel = (name: Scene) => ({ className: 'stage-panel', 'data-on': scene === name, inert: scene !== name })
 
@@ -178,15 +144,22 @@ export function Stage() {
       <div className="stage-view">
         <div className="stage-bg stage-bg-heat" />
         <div className="stage-bg stage-bg-ice" />
-        <div className="stage-bg stage-bg-all" />
-        <span className="orb-ghost" />
+        <div className="stage-bg stage-bg-about" />
+
+        <div className="stage-hero">
+          <div className="hero-ambient" aria-hidden="true">
+            <Pic name="hero" eager sizes="100vw" alt="" />
+          </div>
+          <div className="hero-frame">
+            <Pic name="hero" eager sizes="(max-width: 760px) 92vw, 62vw" alt={t('Ruang wellness dengan sauna kaca dan ice bath kayu', 'Wellness room with a glass sauna and a wooden ice bath')} />
+          </div>
+        </div>
 
         <div className="orb">
           <Rings kind="sauna" className="orb-rings" />
           <Rings kind="ice" className="orb-rings" />
           <div className="orb-zoom">
             <div className="orb-photo">
-              <Pic name="hero" eager sizes="(max-width: 760px) 130vw, 1000px" alt={t('Ruang wellness dengan sauna kaca dan ice bath kayu', 'Wellness room with a glass sauna and a wooden ice bath')} />
               <Pic className="orb-sauna" name="sauna-crop" eager sizes="(max-width: 760px) 100vw, 800px" alt={t('Interior sauna kayu Sungkai dengan lampu hangat', 'Sungkai wood sauna glowing with warm light')} />
               <Pic className="orb-ice" name="ice-sungkai" eager sizes="(max-width: 760px) 100vw, 800px" alt={t('Ice bath kayu Sungkai dengan chiller', 'Sungkai wood ice bath with its chiller')} />
             </div>
@@ -203,12 +176,12 @@ export function Stage() {
         </div>
 
         <h1 className="stage-title">
-          <span className="line"><span>{t('Dari 90 °C', 'From 90 °C')}</span></span>{' '}
-          <span className="line"><span>{t('ke 3 °C', 'to 3 °C')}</span></span>
+          <span className="line"><span>{t('Sauna kayu', 'Wooden sauna')}</span></span>{' '}
+          <span className="line"><span>{t('dan ice bath.', 'and ice bath.')}</span></span>
         </h1>
 
         <div className="wrap stage-foot" inert={scene !== 'hero'}>
-          <p>{t('Sauna dan ice bath kayu, dibuat sesuai ruang Anda.', 'Wooden saunas and ice baths, built to fit your space.')}</p>
+          <p>{t('Sauna dan ice bath kayu, dibuat presisi sesuai ruang Anda.', 'Wooden saunas and ice baths, built to fit your space.')}</p>
           <span className="stage-cue">{t('Gulir', 'Scroll')}</span>
           <LinkButton light to="/katalog">{t('Lihat katalog', 'View catalogue')}</LinkButton>
         </div>
@@ -233,18 +206,26 @@ export function Stage() {
           </div>
         </div>
 
-        <div className="picks" onFocus={revealPicks}>
-          <h2>{t('Empat produk, satu ruang', 'Four products, one room')}</h2>
-          <ul>
-            {products.map((product, i) => (
-              <li key={product.slug} className={i === LEAD ? 'pick-lead' : undefined}>
-                <AppLink to={`/katalog/${product.slug}`} className="pick">
-                  <span className="pick-slot"><ProductOrb product={product} eager={i === LEAD} sizes={i === LEAD ? '(max-width: 760px) 100vw, 800px' : '(max-width: 760px) 60vw, 480px'} /></span>
-                  <span className="pick-label"><strong>{t(product.name)}</strong><span>{product.temperature}</span></span>
-                </AppLink>
-              </li>
+        <div className="about" aria-hidden={scene !== 'tentang'}>
+          <p className="about-copy" style={{ '--n': statement.length } as CSSProperties}>
+            {statement.map((item, i) => (
+              <Fragment key={i}>
+                {i > 0 && ' '}
+                <span className={item.kind === 'pill' ? 'about-pill' : 'about-word'} style={{ '--i': i } as CSSProperties}>
+                  {item.kind === 'pill'
+                    ? <Pic name={item.image} alt={item.alt} sizes="(max-width: 760px) 96px, 160px" />
+                    : item.text}
+                </span>
+              </Fragment>
             ))}
-          </ul>
+          </p>
+          <p className="about-meta">
+            <span>NOVA</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('SAUNA KAYU & ICE BATH', 'WOODEN SAUNA & ICE BATH')}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('DIBUAT SESUAI RUANG', 'BUILT TO YOUR SPACE')}</span>
+          </p>
         </div>
       </div>
     </section>

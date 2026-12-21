@@ -72,28 +72,28 @@ export function playIntro(stage: HTMLElement, onDone: () => void) {
   const run = async () => {
     animate(zoom, [{ transform: small }, { transform: centered }], 850, 620)
     animate(one('.mark-star path'), [{ transform: 'rotate(-90deg) scale(0)' }, { transform: 'none' }], 620, 80)
-    animate(one('.mark-ring path'), [{ fill: '#f6ecdd' }, { fill: '#f6ecdd' }], 1)
+    animate(one('.mark-ring path'), [{ fill: '#f8f6f2' }, { fill: '#f8f6f2' }], 1)
     animate(one('.mark-ring'), [{ '--sweep': '0deg' }, { '--sweep': '360deg' }], 820, 260, IN_OUT)
     const letters = all('.mark-letters path').map((el, i) =>
       animate(el, [{ transform: `translateX(${el.dataset.from}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 800, 700 + i * 50),
     )
 
-    const photo = one('.orb-photo img') as HTMLImageElement
+    const photo = one('.hero-frame img') as HTMLImageElement
     const ready = Promise.allSettled([photo.decode(), document.fonts.ready])
     await Promise.all([...letters.map((a) => a.finished), Promise.race([ready, new Promise((r) => setTimeout(r, 3000))])])
     if (cancelled) return
 
-    animate(zoom, [{ transform: centered }, { transform: 'none' }], 1150, 220, IN_OUT)
-    animate(one('.mark-star path'), [{ transform: 'none', opacity: 1 }, { transform: 'rotate(90deg) scale(2.4)', opacity: 0 }], 620, 200)
-    animate(one('.mark-ring path'), [{ fill: '#f6ecdd' }, { fill: '#9a4719' }], 900, 520, 'linear')
-    animate(one('.orb-photo'), [{ opacity: 0 }, { opacity: 1 }], 520, 480, 'linear')
-    animate(photo, [{ transform: 'scale(1.35)' }, { transform: 'none' }], 1500, 400)
-    all('.mark-letters path').forEach((el) => animate(el, [{ opacity: 1 }, { opacity: 0 }], 420, 620, 'linear'))
+    animate(zoom, [{ transform: centered }, { transform: 'scale(2.4)' }], 1100, 200, IN_OUT)
+    animate(one('.mark-star path'), [{ transform: 'none', opacity: 1 }, { transform: 'rotate(90deg) scale(2.4)', opacity: 0 }], 620, 180)
+    animate(one('.mark-ring'), [{ opacity: 1 }, { opacity: 0 }], 620, 480, 'linear')
+    animate(one('.stage-hero'), [{ opacity: 0 }, { opacity: 1 }], 760, 400, 'linear')
+    animate(photo, [{ transform: 'scale(1.14)' }, { transform: 'none' }], 1450, 360)
+    all('.mark-letters path').forEach((el) => animate(el, [{ opacity: 1 }, { opacity: 0 }], 420, 520, 'linear'))
     const lines = all('.line > span').map((el, i) =>
-      animate(el, [{ transform: 'translateY(110%)' }, { transform: 'none' }], 900, 980 + i * 110),
+      animate(el, [{ transform: 'translateY(110%)' }, { transform: 'none' }], 900, 860 + i * 110),
     )
-    animate(one('.stage-foot'), [{ opacity: 0 }, { opacity: 1 }], 500, 1350, 'linear').ready.then(() => {
-      setTimeout(() => delete root.dataset.intro, 1300 / rate)
+    animate(one('.stage-foot'), [{ opacity: 0 }, { opacity: 1 }], 500, 1200, 'linear').ready.then(() => {
+      setTimeout(() => delete root.dataset.intro, 1180 / rate)
     })
     await Promise.all(lines.map((a) => a.finished))
     await Promise.allSettled(running.map((a) => a.finished))

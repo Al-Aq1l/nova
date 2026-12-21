@@ -26,7 +26,7 @@ export function Header() {
   const { t, lang } = useLang()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [dark, setDark] = useState(pageOf(pathname) === '/' || pathname === '/katalog')
+  const [dark, setDark] = useState(pageOf(pathname) === '/')
   const [solid, setSolid] = useState(false)
   const [active, setActive] = useState('')
   const navRef = useRef<HTMLElement>(null)
@@ -42,14 +42,13 @@ export function Header() {
       setDark(!!behind.at(-1)?.hasAttribute('data-dark'))
       // Begitu bagian berikutnya sampai di bawah menu, menu butuh latar supaya isinya tidak bertabrakan.
       const stage = document.querySelector('.stage')
-      if (document.querySelector('.index')) setSolid(scrollY > 24)
-      else setSolid(!stage || stage.nextElementSibling!.getBoundingClientRect().top <= HEADER_HEIGHT + 2)
+      setSolid(!stage || stage.nextElementSibling!.getBoundingClientRect().top <= HEADER_HEIGHT + 2)
       const passed = SECTIONS.filter((id) => {
         const el = document.getElementById(id)
         return el && el.getBoundingClientRect().top < innerHeight * 0.4
       })
       if (performance.now() < pickedUntil.current) return
-      setActive(pathname.startsWith('/katalog') ? 'katalog' : (passed.at(-1) ?? ''))
+      setActive(pathname.startsWith('/katalog/') ? 'katalog' : (passed.at(-1) ?? ''))
     }
     // Paling banyak sekali per frame, bukan di setiap kejadian gulir.
     let frame = 0
@@ -128,7 +127,7 @@ export function Header() {
         <AppLink to="/" className="logo" aria-label={t('NOVA, ke beranda', 'NOVA, home')} onClick={close}><Logo /></AppLink>
         <nav id="menu" ref={navRef} className={open ? 'nav open' : 'nav'} aria-label={t('Menu utama', 'Main menu')}>
           <span ref={starRef} className="nav-star"><Star /></span>
-          {item('katalog', '/katalog', t('Katalog', 'Catalogue'), false)}
+          {item('katalog', '/katalog', t('Katalog', 'Catalogue'))}
           {item('ukuran', '/ukuran', t('Ukuran', 'Sizes'))}
           {item('cara-pesan', '/cara-pesan', t('Cara pesan', 'How to order'))}
           {item('keamanan', '/keamanan', t('Penggunaan aman', 'Safe use'))}

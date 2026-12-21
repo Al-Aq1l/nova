@@ -1,4 +1,10 @@
 /* ---------- Adegan pembuka dan perjalanan suhu ---------- */
+/*
+ * Semua yang berubah mengikuti gulir punya lapisannya sendiri, jadi GPU cukup memutar, menggeser,
+ * atau memudarkannya. Tanpa ini, setiap frame menggambar ulang seluruh lingkaran (berat di Android).
+ */
+.stage-bg-heat, .stage-bg-ice, .stage-view::after, .orb-photo::after, .stage-title, .stage-foot > *, .stage-number { will-change: opacity; }
+.orb-rings, .orb-hand, .line { will-change: transform; }
 @property --sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
 
 .stage {
@@ -32,7 +38,9 @@
 .orb-photo .orb-ice { clip-path: inset(calc((1 - var(--water)) * 100%) 0 0); }
 /* Huruf O pada logo dipasang tepat mengelilingi foto: 526/114 kali diameternya. */
 .mark { position: absolute; width: 461.4%; height: auto; left: -125.2%; top: -10.5%; fill: var(--cream); overflow: visible; pointer-events: none; }
-.mark-ring { fill: color-mix(in oklab, #9a4719, #5fa3ba calc(var(--water) * 100%)); }
+/* Warna cincin berganti lewat dua cincin yang saling memudar, bukan mewarnai ulang: tidak perlu digambar ulang. */
+.mark-ring { fill: #9a4719; }
+.mark-ring-cold { fill: #5fa3ba; opacity: max(0.002, var(--water)); will-change: opacity; }
 .mark-ring { -webkit-mask: conic-gradient(from 285deg at 37.97% 50.7%, #000 var(--sweep), transparent 0); mask: conic-gradient(from 285deg at 37.97% 50.7%, #000 var(--sweep), transparent 0); }
 .mark-letters path { opacity: 0; }
 .mark-star path { opacity: 0; transform-origin: 201.9px 65.8px; }
@@ -85,7 +93,7 @@
 .stage-panel .btn { margin-top: 0.5rem; }
 
 /* ---------- Lingkaran terbelah menjadi empat produk ---------- */
-.stage-bg-all { opacity: max(0.002, var(--all)); background: linear-gradient(98deg, #6a3413, #2c160b 40%, #0e222a 62%, #24596d); }
+.stage-bg-all { will-change: opacity; opacity: max(0.002, var(--all)); background: linear-gradient(98deg, #6a3413, #2c160b 40%, #0e222a 62%, #24596d); }
 .orb-ghost { position: absolute; visibility: hidden; left: calc(50% + var(--dx)); top: calc(49% + var(--dy)); width: calc(var(--d) * (1 - var(--shrink))); aspect-ratio: 1; transform: translate(-50%, -50%); }
 /* Foto yang sama sudah dipasang di titik yang sama, jadi pergantiannya tidak terlihat. */
 .stage[data-split='true'] .orb-zoom { visibility: hidden; }

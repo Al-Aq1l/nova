@@ -75,11 +75,21 @@ export function Stage() {
       })
     }
 
+    // Hanya nilai yang benar-benar berubah yang ditulis: menulis nilai yang sama tetap memicu gambar ulang.
+    const written: Record<string, string> = {}
+    const set = (name: string, value: number) => {
+      const text = value.toFixed(4)
+      if (written[name] === text) return
+      written[name] = text
+      el.style.setProperty(name, text)
+    }
+    const number = numberRef.current!
+
     const paint = (raw: number) => {
       const next = sceneAt(raw)
       const p = reduced.matches ? STILLS[next] : clamp(raw / JOURNEY)
       const all = reduced.matches ? Number(next === 'semua') : span(raw, SPLIT_FROM, SPLIT_TO)
-      el.style.setProperty('--all', all.toFixed(4))
+      set('--all', all)
       // Posisi lingkaran produk hanya dihitung ulang bila tahap terbelahnya berubah.
       if (all !== shownAll) {
         shownAll = all
@@ -87,12 +97,13 @@ export function Stage() {
         split(all)
       }
       const drop = span(p, 0.2, 0.8)
-      el.style.setProperty('--enter', smooth(span(p, 0.01, 0.22)).toFixed(4))
-      el.style.setProperty('--drop', drop.toFixed(4))
-      el.style.setProperty('--water', smooth(span(p, 0.55, 0.82)).toFixed(4))
+      set('--enter', smooth(span(p, 0.01, 0.22)))
+      set('--drop', drop)
+      set('--water', smooth(span(p, 0.55, 0.82)))
       // Bergerak terus dari awal sampai lingkarannya terbelah: bintang dan garis latar selalu mengikuti gulir.
-      el.style.setProperty('--t', (reduced.matches ? p : clamp(raw / SPLIT_FROM)).toFixed(4))
-      numberRef.current!.textContent = String(Math.round(HOT + (COLD - HOT) * smooth(drop)))
+      set('--t', reduced.matches ? p : clamp(raw / SPLIT_FROM))
+      const degrees = String(Math.round(HOT + (COLD - HOT) * smooth(drop)))
+      if (number.textContent !== degrees) number.textContent = degrees
       setScene(next)
     }
 
@@ -111,11 +122,19 @@ export function Stage() {
 
     const cover = (box: DOMRect) => {
       const out = reduced.matches ? 0 : clamp((2 * innerHeight - box.bottom) / innerHeight)
-      el.style.setProperty('--out', out.toFixed(4))
+      set('--out', out)
     }
 
+    // Di luar layar adegan ini diam: gulir di bagian lain tidak membuatnya bekerja.
+    let inView = true
+    const watch = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting
+      if (inView) wake()
+    })
+    watch.observe(el)
+
     const wake = () => {
-      if (frame) return
+      if (frame || !inView) return
       last = performance.now()
       frame = requestAnimationFrame(tick)
     }
@@ -133,6 +152,7 @@ export function Stage() {
     addEventListener('resize', resize)
     return () => {
       cancelAnimationFrame(frame)
+      watch.disconnect()
       removeEventListener('scroll', wake)
       removeEventListener('resize', resize)
     }
@@ -171,6 +191,7 @@ export function Stage() {
               <Pic className="orb-ice" name="ice-sungkai" eager sizes="(max-width: 760px) 100vw, 800px" alt={t('Ice bath kayu Sungkai dengan chiller', 'Sungkai wood ice bath with its chiller')} />
             </div>
             <svg className="mark mark-ring" viewBox="0 0 526 136" aria-hidden="true"><path d={LOGO.ring} /></svg>
+            <svg className="mark mark-ring mark-ring-cold" viewBox="0 0 526 136" aria-hidden="true"><path d={LOGO.ring} /></svg>
             <svg className="mark mark-letters" viewBox="0 0 526 136" aria-hidden="true">
               <path data-from="62" d={LOGO.n} />
               <path data-from="-46" d={LOGO.v} />
